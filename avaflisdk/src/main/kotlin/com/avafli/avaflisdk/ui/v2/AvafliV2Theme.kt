@@ -147,12 +147,23 @@ internal object AvafliV2PrizeText {
     /**
      * "a" vs "an", keyed off the LEADING token: "$500 Amazon…" reads
      * "a five-hundred…", so any non-letter start takes "a"; only a leading
-     * vowel sound takes "an".
+     * vowel sound takes "an". No article ("") when the description is a COUNT
+     * ("5,000 Gems" → "Win 5,000 Gems") or already carries one ("A Trip…").
      */
     fun article(description: String): String {
-        val first = description.trim().firstOrNull() ?: return "a"
+        val trimmed = description.trim()
+        val firstWord = trimmed.split(Regex("\\s+")).firstOrNull() ?: ""
+        if (firstWord.lowercase() in setOf("a", "an", "the")) return ""
+        if (Regex("^[0-9][0-9,.]*\\+?$").matches(firstWord)) return ""
+        val first = trimmed.firstOrNull() ?: return "a"
         if (!first.isLetter()) return "a"
         return if ("AEIOU".contains(first.uppercaseChar())) "an" else "a"
+    }
+
+    /** "Win a PlayStation 5" / "Win an iPhone" / "Win 5,000 Gems". */
+    fun winText(description: String): String {
+        val a = article(description)
+        return if (a.isEmpty()) "Win $description" else "Win $a $description"
     }
 
     /**
@@ -172,7 +183,7 @@ internal object AvafliV2PrizeText {
         if (isCash(description)) {
             "$${value.avafliFormatted()}.00 CASH PRIZE"
         } else {
-            "Win ${article(description)} $description"
+            winText(description)
         }
 }
 

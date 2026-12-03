@@ -275,7 +275,7 @@ private fun Headline(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 AvafliAutoSizeText(
-                    "Win ${AvafliV2PrizeText.article(prizeDescription)} $prizeDescription",
+                    AvafliV2PrizeText.winText(prizeDescription),
                     style = AvafliV2Font.inter(
                         28.sp, FontWeight.Black,
                         tracking = (-1.0).sp,
