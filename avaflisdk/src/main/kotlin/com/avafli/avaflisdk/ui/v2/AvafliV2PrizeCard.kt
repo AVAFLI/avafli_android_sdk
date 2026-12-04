@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -66,6 +67,36 @@ internal fun AvafliV2PrizeCard(
     sponsorDisclosure: String? = null,
     modifier: Modifier = Modifier,
 ) {
+    // Publisher art is shown WHOLE: stats strip above it, headline in a solid
+    // band below it, nothing drawn over it (a 3:1 banner fits exactly; other
+    // shapes are cropped to the centre). The bundled default art keeps the
+    // full-bleed overlay design. (Mirrors web SDK 3.3.3.)
+    if (!prizeImageUrl.isNullOrBlank()) {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color.Black),
+        ) {
+            StatsStrip(
+                accent = accent,
+                streakDay = streakDay,
+                totalEntries = totalEntries,
+                visitMode = visitMode,
+            )
+            Box(Modifier.fillMaxWidth().aspectRatio(3f)) {
+                Hero(prizeImageUrl)
+            }
+            Headline(
+                accent = accent,
+                prizeValue = prizeValue,
+                prizeDescription = prizeDescription,
+                sponsorDisclosure = sponsorDisclosure,
+                band = true,
+            )
+        }
+        return
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -228,19 +259,25 @@ private fun Headline(
     prizeDescription: String,
     sponsorDisclosure: String?,
     modifier: Modifier = Modifier,
+    /** Solid black band under publisher art instead of a scrim over the art. */
+    band: Boolean = false,
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
             .background(
-                Brush.verticalGradient(
-                    0f to Color.Black.copy(alpha = 0f),
-                    0.45f to Color.Black.copy(alpha = 0.55f),
-                    1f to Color.Black.copy(alpha = 0.9f),
-                )
+                if (band) {
+                    Brush.verticalGradient(0f to Color.Black, 1f to Color.Black)
+                } else {
+                    Brush.verticalGradient(
+                        0f to Color.Black.copy(alpha = 0f),
+                        0.45f to Color.Black.copy(alpha = 0.55f),
+                        1f to Color.Black.copy(alpha = 0.9f),
+                    )
+                }
             )
             .padding(horizontal = 14.dp)
-            .padding(top = 34.dp, bottom = 10.dp),
+            .padding(top = if (band) 8.dp else 34.dp, bottom = 10.dp),
     ) {
         if (AvafliV2PrizeText.isCash(prizeDescription)) {
             // "WIN $1,000" (Black 44) over "CASH PRIZE" (Black 19), right-aligned.
