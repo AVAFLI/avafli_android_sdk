@@ -164,15 +164,10 @@ internal fun AvafliV2CaptureScreen(
 
             PrizeStrip(giveaway)
 
-            // Free-height distribution (2.9.6, Ryan): with the taller drawer
-            // the leftover height no longer pools as one dead block between
-            // the CTA and the footer — it splits evenly above and below the
-            // form, so the email/consent/CTA cluster floats balanced between
-            // the prize strip and the bottom-anchored legal text. Both
-            // spacers collapse to zero on short screens / with the IME open,
-            // where the existing scroll behavior takes over.
-            Spacer(Modifier.weight(1f, fill = true))
-
+            // 3.3.3: the form sits directly under the prize strip, as on iOS
+            // and Flutter (the 2.9.6 even split left a dead block above the
+            // email field on tall phones). The free height goes below the
+            // CTA, with the legal block anchored to the drawer's bottom.
             Column(
                 modifier = Modifier.padding(horizontal = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -240,8 +235,7 @@ internal fun AvafliV2CaptureScreen(
             }
 
             // Anchor the legal block to the drawer's bottom (Ryan): same
-            // pattern as the code-entry screen's footer; pairs with the
-            // spacer above the form block to split the free height.
+            // pattern as the code-entry screen's footer.
             Spacer(Modifier.weight(1f, fill = true))
 
             Column(

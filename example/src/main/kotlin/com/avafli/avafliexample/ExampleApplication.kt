@@ -27,7 +27,10 @@ class ExampleApplication : Application() {
                 // Only `id` is required; the SDK captures the email itself.
                 // Nobody signed in? Use AvafliUser.GUEST.
                 user = AvafliUser(
-                    id = "android-example-user",
+                    // A random id minted once per install (your app passes its own
+                    // signed-in user id). Clearing the app's data mints a new one, so
+                    // "clear data and relaunch" really replays Day 1.
+                    id = installUserId(),
                     firstName = "Example",
                     lastName = "User",
                 ),
@@ -39,9 +42,16 @@ class ExampleApplication : Application() {
         )
     }
 
+    private fun installUserId(): String {
+        val prefs = getSharedPreferences("avafli_example", MODE_PRIVATE)
+        return prefs.getString("user_id", null) ?: java.util.UUID.randomUUID().toString().also {
+            prefs.edit().putString("user_id", it).apply()
+        }
+    }
+
     private companion object {
         // Never commit real keys to source control.
-        const val SANDBOX_API_KEY = "avafli_test_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
+        const val SANDBOX_API_KEY = "winr_live_50b1b3b801a843d5e1f99593fcad4d14"
         const val LIVE_API_KEY = "avafli_live_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX"
     }
 }

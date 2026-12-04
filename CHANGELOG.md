@@ -4,6 +4,21 @@ All notable changes to the Avafli Android SDK are documented in this file.
 Entries for 2.9.6 and earlier predate the Avafli rename (see 3.0.0) and use
 the product's former names.
 
+## 3.3.3 — 2026-12-04
+
+### Fixed
+
+- **Day-1 capture form sits under the prize strip.** The 2.9.6 "split the free
+  height" layout left a dead block between the prize strip and the email field
+  on tall phones. The form now follows the strip directly, as on iOS and
+  Flutter; the free height goes below the CTA with the legal block anchored to
+  the drawer's bottom.
+
+### Example app
+
+- Uses a per-install random user id (so clearing the app's data replays Day 1)
+  and the Avafli demo publisher key, like the iOS and Flutter examples.
+
 ## 3.3.2 — 2026-12-04
 
 ### Fixed
