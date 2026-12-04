@@ -50,6 +50,9 @@ android {
         // android.util.Log (Logger.error/warn) must not crash JVM unit tests —
         // the error paths under test call it. Log.* returns defaults instead.
         unitTests.isReturnDefaultValues = true
+        // Compose UI tests run on the JVM under Robolectric (no emulator): they
+        // need the library's resources (drawables, fonts) on the test classpath.
+        unitTests.isIncludeAndroidResources = true
     }
 
     publishing {
@@ -96,6 +99,11 @@ dependencies {
     testImplementation(libs.mockk)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
+    // Compose UI tests on the JVM (Robolectric): layout assertions on real composables.
+    testImplementation(libs.robolectric)
+    testImplementation(platform(libs.compose.bom))
+    testImplementation(libs.compose.ui.test.junit4)
+    debugImplementation(libs.compose.ui.test.manifest)
 }
 
 afterEvaluate {
@@ -105,7 +113,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.avafli"
                 artifactId = "avafli-sdk"
-                version = "3.3.1"
+                version = "3.3.2"
 
                 pom {
                     name.set("Avafli SDK")

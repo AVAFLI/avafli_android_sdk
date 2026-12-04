@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +50,14 @@ import kotlin.math.roundToInt
 // prize-derived headline rides the bottom over a black→transparent scrim.
 // The image is publisher-configurable (prizeImageUrl); default is the bundled
 // cash pile.
+
+/** Test tags for the prize card's parts (Compose UI tests, PrizeCardLayoutTest). */
+internal object AvafliV2PrizeCardTags {
+    const val CARD = "avafli_prize_card"
+    const val STATS = "avafli_prize_stats"
+    const val ART = "avafli_prize_art"
+    const val HEADLINE = "avafli_prize_headline"
+}
 
 @Composable
 internal fun AvafliV2PrizeCard(
@@ -75,6 +84,7 @@ internal fun AvafliV2PrizeCard(
         Column(
             modifier = modifier
                 .fillMaxWidth()
+                .testTag(AvafliV2PrizeCardTags.CARD)
                 .clip(RoundedCornerShape(10.dp))
                 .background(Color.Black),
         ) {
@@ -84,7 +94,7 @@ internal fun AvafliV2PrizeCard(
                 totalEntries = totalEntries,
                 visitMode = visitMode,
             )
-            Box(Modifier.fillMaxWidth().aspectRatio(3f)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(3f).testTag(AvafliV2PrizeCardTags.ART)) {
                 Hero(prizeImageUrl)
             }
             Headline(
@@ -100,6 +110,7 @@ internal fun AvafliV2PrizeCard(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .testTag(AvafliV2PrizeCardTags.CARD)
             .height(200.dp)
             .clip(RoundedCornerShape(10.dp)),
     ) {
@@ -202,7 +213,8 @@ private fun StatsStrip(
         modifier = modifier
             .fillMaxWidth()
             .height(46.dp)
-            .background(Color.Black),
+            .background(Color.Black)
+            .testTag(AvafliV2PrizeCardTags.STATS),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -265,6 +277,7 @@ private fun Headline(
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .testTag(AvafliV2PrizeCardTags.HEADLINE)
             .background(
                 if (band) {
                     Brush.verticalGradient(0f to Color.Black, 1f to Color.Black)

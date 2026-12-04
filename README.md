@@ -6,7 +6,7 @@
 [![API](https://img.shields.io/badge/minSdk-26-brightgreen.svg)](https://developer.android.com/tools/releases/platforms#8.0)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
-Version **3.3.1** · [Changelog](CHANGELOG.md) · [Dashboard](https://sdk.avafli.com/dashboard) · [Docs](https://sdk.avafli.com/android) · [info@avafli.com](mailto:info@avafli.com)
+Version **3.3.2** · [Changelog](CHANGELOG.md) · [Dashboard](https://sdk.avafli.com/dashboard) · [Docs](https://sdk.avafli.com/android) · [info@avafli.com](mailto:info@avafli.com)
 
 Avafli adds a daily-entry sweepstakes to your app. After `Avafli.configure(...)`
 the SDK opens a bottom drawer once a day, captures the user's email (Day 1),
@@ -58,12 +58,12 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.AVAFLI:avafli_android_sdk:v3.3.1")
+    implementation("com.github.AVAFLI:avafli_android_sdk:v3.3.2")
 }
 ```
 
 That coordinate is the JitPack build of this repository (Maven group
-`com.avafli`, artifact `avafli-sdk`, version `3.3.1` in `gradle.properties`).
+`com.avafli`, artifact `avafli-sdk`, version `3.3.2` in `gradle.properties`).
 
 ## Configure
 
