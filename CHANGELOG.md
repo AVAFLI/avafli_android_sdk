@@ -4,6 +4,18 @@ All notable changes to the Avafli Android SDK are documented in this file.
 Entries for 2.9.6 and earlier predate the Avafli rename (see 3.0.0) and use
 the product's former names.
 
+## 3.3.4 — 2026-12-04
+
+### Fixed
+
+- **The dashboard drawer is content-sized.** It was a fixed near-full height
+  with GOT IT pushed to the bottom by a spacer, which left a void above the
+  button on tall phones. The dashboard drawer is now exactly header + prize
+  card + rail + come-back bar + footer, capped at the old height; when the
+  screen is shorter the body scrolls and GOT IT stays pinned
+  (`AvafliV2PinnedFooterLayout`). The capture and claim screens, and the
+  legal webview / delete confirmation overlays, keep the fixed drawer.
+
 ## 3.3.3 — 2026-12-04
 
 ### Fixed

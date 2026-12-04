@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -110,11 +112,22 @@ internal fun AvafliV2ExperienceRoot(
             spring(dampingRatio = 0.9f, stiffness = 195f),
             label = "avafliDrawer",
         )
+        // 3.3.4: the DASHBOARD drawer is content-sized — exactly header + prize
+        // card + rail + come-back bar + pinned footer — capped at drawerHeight.
+        // A tall phone gets a shorter drawer with no void above GOT IT; a short
+        // one gets the cap, the body scrolls and GOT IT stays pinned. Every other
+        // screen (and any overlay inside the drawer: legal webview, delete
+        // confirmation) keeps the fixed near-full height it is designed around.
+        val contentSized = ui.screen is ExperienceScreen.Streak &&
+            legalPage == null && ui.optOutPhase == OptOutPhase.Idle
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .height(drawerHeight)
+                .then(
+                    if (contentSized) Modifier.heightIn(max = drawerHeight)
+                    else Modifier.height(drawerHeight),
+                )
                 .offset(y = drawerOffset)
                 .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
                 .background(AvafliV2Color.gunmetal),
@@ -123,7 +136,12 @@ internal fun AvafliV2ExperienceRoot(
             // physical bottom), but CONTENT never renders beneath it (2.9.6):
             // everything inside — screens, the legal webview, the delete
             // confirmation — is inset above the navigation bars.
-            Box(Modifier.fillMaxSize().navigationBarsPadding()) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .then(if (contentSized) Modifier else Modifier.fillMaxHeight())
+                    .navigationBarsPadding(),
+            ) {
                 CompositionLocalProvider(LocalAvafliLegalOpener provides { legalPage = it }) {
                     DrawerContent(
                         ui = ui,

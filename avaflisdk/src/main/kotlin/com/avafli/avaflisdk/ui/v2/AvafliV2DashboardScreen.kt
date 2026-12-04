@@ -5,6 +5,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -84,19 +87,48 @@ internal fun AvafliV2DashboardScreen(
     val nextEntries = ladderValue(streakDay + 1)
     val railEntries = buildRailEntries(giveaway, streakDay, visitMode, preReveal, ::ladderValue)
 
-    Column(
+    // 3.3.4: header / scrollable body / pinned footer, laid out so the whole
+    // screen is CONTENT-SIZED: the body gets only what is left under the cap
+    // after header and footer, so the drawer (heightIn(max)) wraps the content
+    // on tall phones and the body scrolls — with GOT IT still pinned — on
+    // short ones. A Column with weight() would always fill the cap.
+    AvafliV2PinnedFooterLayout(
         modifier = Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .background(AvafliV2Color.gunmetal),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(15.dp),
+        header = {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 15.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(15.dp),
+            ) {
+                AvafliV2TabGrabber(Modifier.padding(top = 15.dp))
+                AvafliV2Header(logoUrl = logoUrl, onInfo = onInfo, onClose = onClose)
+            }
+        },
+        footer = {
+            // Anchored under the body (2.9.6, now pinned outside the scroll).
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 15.dp, bottom = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                // Always GOT IT (Slice prototype) — the celebration plays on
+                // its own; the pill only ever closes.
+                AvafliV2PillButton(
+                    accent = accent,
+                    title = "GOT IT",
+                    modifier = Modifier.padding(horizontal = 30.dp),
+                ) { onClose() }
+                AvafliV2LegalLinks(rulesUrl = rulesUrl)
+            }
+        },
     ) {
-        AvafliV2TabGrabber(Modifier.padding(top = 15.dp))
-        AvafliV2Header(logoUrl = logoUrl, onInfo = onInfo, onClose = onClose)
-
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(15.dp),
@@ -152,27 +184,46 @@ internal fun AvafliV2DashboardScreen(
                 // when it was there at mount.
                 celebrating = pendingClaimEntries != null,
             )
-            // Anchor GOT IT + the legal row to the drawer's bottom (2.9.6):
-            // any free height on tall screens sits between the come-back bar
-            // and the button instead of below the legal row; collapses to
-            // zero when the content fills the drawer (scroll fallback).
-            Spacer(Modifier.weight(1f, fill = true))
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 18.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                // Always GOT IT (Slice prototype) — the celebration plays on
-                // its own; the pill only ever closes.
-                AvafliV2PillButton(
-                    accent = accent,
-                    title = "GOT IT",
-                    modifier = Modifier.padding(horizontal = 30.dp),
-                ) { onClose() }
-                AvafliV2LegalLinks(rulesUrl = rulesUrl)
-            }
+        }
+    }
+}
+
+/**
+ * Header / body / footer where the BODY is measured with whatever height is
+ * left under the incoming max after header and footer, and the layout's own
+ * height is the sum — so a parent with `heightIn(max)` wraps the content on
+ * tall screens, and on short ones the body (a verticalScroll column) shrinks
+ * while the footer stays pinned beneath it.
+ */
+@Composable
+internal fun AvafliV2PinnedFooterLayout(
+    modifier: Modifier = Modifier,
+    header: @Composable () -> Unit,
+    footer: @Composable () -> Unit,
+    body: @Composable () -> Unit,
+) {
+    Layout(
+        modifier = modifier,
+        content = {
+            Box { header() }
+            Box { body() }
+            Box { footer() }
+        },
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minHeight = 0)
+        val headerP = measurables[0].measure(loose)
+        val footerP = measurables[2].measure(loose)
+        val remaining = if (constraints.hasBoundedHeight) {
+            (constraints.maxHeight - headerP.height - footerP.height).coerceAtLeast(0)
+        } else {
+            Constraints.Infinity
+        }
+        val bodyP = measurables[1].measure(loose.copy(maxHeight = remaining))
+        val height = headerP.height + bodyP.height + footerP.height
+        layout(constraints.maxWidth, height) {
+            headerP.placeRelative(0, 0)
+            bodyP.placeRelative(0, headerP.height)
+            footerP.placeRelative(0, headerP.height + bodyP.height)
         }
     }
 }

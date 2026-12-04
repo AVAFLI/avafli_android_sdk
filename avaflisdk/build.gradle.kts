@@ -113,7 +113,7 @@ afterEvaluate {
                 from(components["release"])
                 groupId = "com.avafli"
                 artifactId = "avafli-sdk"
-                version = "3.3.3"
+                version = "3.3.4"
 
                 pom {
                     name.set("Avafli SDK")
