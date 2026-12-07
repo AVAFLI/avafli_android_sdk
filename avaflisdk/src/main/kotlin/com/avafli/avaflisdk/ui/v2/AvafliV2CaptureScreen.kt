@@ -283,7 +283,7 @@ internal fun AvafliV2CaptureScreen(
                     modifier = Modifier.padding(horizontal = 30.dp),
                 )
                 Text(
-                    "Powered by © Avafli",
+                    AvafliV2Strings.poweredBy,
                     style = AvafliV2Font.inter(12.sp, color = AvafliV2Color.textTertiary),
                 )
             }

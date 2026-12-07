@@ -10,6 +10,9 @@ package com.avafli.avaflisdk.ui.v2
  * literals; raw backend/AvafliError text is NEVER shown to users.
  */
 internal object AvafliV2Strings {
+    /** Attribution line under the legal links, matching the website footer: "Powered by © <year> AVAFLI, LLC". */
+    val poweredBy: String
+        get() = "Powered by © ${java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)} AVAFLI, LLC"
 
     // ── Email capture ──
 

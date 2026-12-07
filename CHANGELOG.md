@@ -4,6 +4,14 @@ All notable changes to the Avafli Android SDK are documented in this file.
 Entries for 2.9.6 and earlier predate the Avafli rename (see 3.0.0) and use
 the product's former names.
 
+## 3.3.6 — 2026-12-07
+
+### Changed
+
+- The attribution line under the legal links on the entry form now reads
+  “Powered by © <year> AVAFLI, LLC” (year computed at runtime), matching the
+  website footer. Was “Powered by © Avafli”. No API change.
+
 ## 3.3.5 — 2026-12-07
 
 ### Added

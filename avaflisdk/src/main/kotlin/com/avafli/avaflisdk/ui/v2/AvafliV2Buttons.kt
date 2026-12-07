@@ -100,7 +100,7 @@ internal fun AvafliV2LegalLinks(
         }
         if (showPoweredBy) {
             Text(
-                "Powered by © Avafli",
+                AvafliV2Strings.poweredBy,
                 style = AvafliV2Font.inter(12.sp, color = AvafliV2Color.textTertiary),
             )
         }
