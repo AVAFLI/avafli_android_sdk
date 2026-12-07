@@ -117,7 +117,7 @@ class OptOutRejoinTest {
         }
 
         api = mockk()
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse()
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse()
         coEvery { api.submitUserProfile(any(), any(), any(), any(), any(), any()) } returns true
 
         activity = mockk(relaxed = true)
@@ -183,7 +183,7 @@ class OptOutRejoinTest {
 
         // Registration side: exactly today's status refresh, no new registration.
         coVerify(exactly = 1) { api.getActiveGiveaway() }
-        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any(), any()) }
         verify(exactly = 0) { secureStorage.clearSession() }
         assertEquals("old-token", storedToken)
         assertEquals(true, sharedPrefs.all[KEY_OPTED_OUT])
@@ -201,7 +201,7 @@ class OptOutRejoinTest {
         // More foregrounds inside the window stay just as quiet.
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
-        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any(), any()) }
     }
 
     // ── After the 24 hours ──
@@ -242,7 +242,7 @@ class OptOutRejoinTest {
         advanceUntilIdle()
 
         // Registers normally — a full registerDevice, not a status refresh.
-        coVerify(exactly = 1) { api.registerDevice("avafli_test_key", any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice("avafli_test_key", any(), any(), any(), any()) }
         coVerify(exactly = 0) { api.getActiveGiveaway() }
         assertEquals("new-token", storedToken)
         assertEquals("new-uuid", storedUuid)
@@ -262,14 +262,14 @@ class OptOutRejoinTest {
         configure()
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
-        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any(), any()) }
 
         // An hour and a second later, the app comes back to the foreground.
         now += 60 * 60 * 1000L + 1_000L
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
         assertFalse(prefs.isOptedOut())
         assertNull(sharedPrefs.all["streak_day"])
         verify(exactly = 1) { activity.startActivity(any()) }
@@ -289,7 +289,7 @@ class OptOutRejoinTest {
         // First seen now: until = now + 24 h, stored. Still opted out.
         assertEquals(now + DAY_MS, sharedPrefs.all[KEY_OPTED_OUT_UNTIL])
         assertTrue(prefs.isOptedOut())
-        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any(), any()) }
         verify(exactly = 0) { activity.startActivity(any()) }
 
         // One second short of 24 hours: still blocked.
@@ -297,14 +297,14 @@ class OptOutRejoinTest {
         configure()
         advanceUntilIdle()
         assertTrue(prefs.isOptedOut())
-        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any(), any()) }
 
         // 24 hours after the stamp: lifted.
         now += 1_000L
         configure()
         advanceUntilIdle()
         assertFalse(prefs.isOptedOut())
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
     }
 
     // ── The server has the last word ──
@@ -313,7 +313,7 @@ class OptOutRejoinTest {
     fun `server still opted out - adopts the server's time and never loops`() = runTest(dispatcher) {
         seedDeletedProfile(agoMs = DAY_MS + 1_000L)
         val serverUntil = now + 2 * 60 * 60 * 1000L
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(
             optedOut = true,
             optedOutUntil = Instant.ofEpochMilli(serverUntil).toString(),
             isNewUser = null,
@@ -328,7 +328,7 @@ class OptOutRejoinTest {
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
         assertTrue(prefs.isOptedOut())
         assertEquals(serverUntil, sharedPrefs.all[KEY_OPTED_OUT_UNTIL])
         verify(exactly = 0) { activity.startActivity(any()) }
@@ -339,14 +339,14 @@ class OptOutRejoinTest {
             Avafli.onHostActivityResumed(activity)
             advanceUntilIdle()
         }
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
 
         // After the server's time: one more attempt, and this one is let in.
         now = serverUntil + 1_000L
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse()
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse()
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
-        coVerify(exactly = 2) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 2) { api.registerDevice(any(), any(), any(), any(), any()) }
         assertFalse(prefs.isOptedOut())
         verify(exactly = 1) { activity.startActivity(any()) }
     }
@@ -355,7 +355,7 @@ class OptOutRejoinTest {
     fun `a server time already behind this device's clock cannot cause a retry storm`() = runTest(dispatcher) {
         seedDeletedProfile(agoMs = DAY_MS + 1_000L)
         // Sweep lag / clock skew: still opted out, with a time in OUR past.
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(
             optedOut = true,
             optedOutUntil = Instant.ofEpochMilli(now - 5 * 60 * 1000L).toString(),
             isNewUser = null,
@@ -368,7 +368,7 @@ class OptOutRejoinTest {
 
         configure()
         advanceUntilIdle()
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
         assertEquals(now + Avafli.OPT_OUT_RECHECK_FLOOR_MS, sharedPrefs.all[KEY_OPTED_OUT_UNTIL])
 
         repeat(10) {
@@ -376,14 +376,14 @@ class OptOutRejoinTest {
             Avafli.onHostActivityResumed(activity)
             advanceUntilIdle()
         }
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
     }
 
     @Test
     fun `a first-seen server opt-out stores the server's time`() = runTest(dispatcher) {
         // Fresh install of a deleted profile: nothing local, the server knows.
         val serverUntil = now + 20 * 60 * 60 * 1000L
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(
             optedOut = true,
             optedOutUntil = Instant.ofEpochMilli(serverUntil).toString(),
             isNewUser = null,
@@ -400,7 +400,7 @@ class OptOutRejoinTest {
 
     @Test
     fun `a server opt-out with no time (older backend) is first seen now`() = runTest(dispatcher) {
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns
             registerResponse(optedOut = true, isNewUser = null)
 
         configure()

@@ -6,7 +6,7 @@
 [![API](https://img.shields.io/badge/minSdk-26-brightgreen.svg)](https://developer.android.com/tools/releases/platforms#8.0)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
-Version **3.3.4** · [Changelog](CHANGELOG.md) · [Dashboard](https://sdk.avafli.com/dashboard) · [Docs](https://sdk.avafli.com/android) · [info@avafli.com](mailto:info@avafli.com)
+Version **3.3.5** · [Changelog](CHANGELOG.md) · [Dashboard](https://sdk.avafli.com/dashboard) · [Docs](https://sdk.avafli.com/android) · [info@avafli.com](mailto:info@avafli.com)
 
 Avafli adds a daily-entry sweepstakes to your app. After `Avafli.configure(...)`
 the SDK opens a bottom drawer once a day, captures the user's email (Day 1),
@@ -58,12 +58,12 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.AVAFLI:avafli_android_sdk:v3.3.4")
+    implementation("com.github.AVAFLI:avafli_android_sdk:v3.3.5")
 }
 ```
 
 That coordinate is the JitPack build of this repository (Maven group
-`com.avafli`, artifact `avafli-sdk`, version `3.3.4` in `gradle.properties`).
+`com.avafli`, artifact `avafli-sdk`, version `3.3.5` in `gradle.properties`).
 
 ## Configure
 
@@ -121,6 +121,16 @@ you use it for the key switch.
 | Signed-in user, no email on file | `AvafliUser(id = "user_123")` (+ name if known) | Shows its own email-capture screen on Day 1 — you end up with an address you did not have |
 | Signed-in user with a verified email | `AvafliUser(id = "user_123", email = "jane@example.com")` | Pre-fills the capture field and **locks** it (consent is still an explicit tick). A malformed value is ignored and the field stays editable |
 | Nobody signed in | `AvafliUser.GUEST` | Mints a stable per-install guest id (`avafli_guest_…`). Never fabricate placeholder ids yourself |
+
+`AvafliUser.id` is **your** id for the player, and it does two jobs. It is the
+attribution key on every call that reports who did what, and since 3.3.5 it is
+sent with device registration as `publisherUserId`: when a player you already
+know shows up on a new device (reinstall, second phone, cleared app data), the
+backend recognises them by that id and they continue their existing account
+instead of starting over on Day 1. Pass the same stable id you use in your own
+system — not an email, not a session id. `AvafliUser.GUEST` sends no
+`publisherUserId`; the SDK's own guest id is per install and is never used
+to link accounts.
 
 When a guest signs in later, call `Avafli.configure(...)` again with the real
 user: attribution upgrades in place and the streak (device-anchored) carries

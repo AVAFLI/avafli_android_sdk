@@ -4,6 +4,22 @@ All notable changes to the Avafli Android SDK are documented in this file.
 Entries for 2.9.6 and earlier predate the Avafli rename (see 3.0.0) and use
 the product's former names.
 
+## 3.3.5 — 2026-12-07
+
+### Added
+
+- **`publisherUserId` on registration.** `AvafliUser.id` — the publisher's own
+  id for the signed-in player — now rides on `registerDevice`, not only on
+  `submitEmail` and `submitUserProfile`. The backend stamps it as
+  `pub_user_id` and uses it as the fallback lookup when the device fingerprint
+  misses, so a known player who shows up on a new device (reinstall, second
+  phone, cleared app data) resolves to their existing account server-side
+  instead of starting over as a Day-1 stranger. Additive and backwards
+  compatible: `AvafliUser.GUEST` sends nothing (the SDK's own minted
+  `avafli_guest_…` id identifies an install, not a person) and the request body
+  is otherwise unchanged. No new configuration — `AvafliUser.id` was always the
+  option. Mirrors web SDK 3.3.6.
+
 ## 3.3.4 — 2026-12-04
 
 ### Fixed

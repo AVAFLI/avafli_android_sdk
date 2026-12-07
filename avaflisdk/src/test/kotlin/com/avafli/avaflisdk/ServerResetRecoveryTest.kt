@@ -181,13 +181,13 @@ class ServerResetRecoveryTest {
     @Test
     fun `fresh user from registerDevice - identity state dropped, auto-open marks kept`() = runTest(dispatcher) {
         seedStaleIdentity()
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(isNewUser = true, emailConsentStatus = false)
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(isNewUser = true, emailConsentStatus = false)
 
         configure()
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
         assertEquals("new-token", storedToken)
         assertNull(sharedPrefs.all["email_submitted"])
         assertNull(sharedPrefs.all["streak_day"])
@@ -206,13 +206,13 @@ class ServerResetRecoveryTest {
     @Test
     fun `returning device with an email on file - nothing dropped`() = runTest(dispatcher) {
         seedStaleIdentity()
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(isNewUser = false, emailConsentStatus = true)
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(isNewUser = false, emailConsentStatus = true)
 
         configure()
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
         assertTrue(prefs.isEmailSubmitted())
         assertEquals(5, prefs.getStreakDay())
         assertEquals(150, prefs.getTotalEntries())
@@ -222,7 +222,7 @@ class ServerResetRecoveryTest {
     @Test
     fun `older backend omits the fields - nothing dropped`() = runTest(dispatcher) {
         seedStaleIdentity()
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(isNewUser = null, emailConsentStatus = null)
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(isNewUser = null, emailConsentStatus = null)
 
         configure()
         Avafli.onHostActivityResumed(activity)
@@ -245,7 +245,7 @@ class ServerResetRecoveryTest {
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any(), any()) }
         assertFalse(prefs.isEmailSubmitted())
         assertEquals(5, prefs.getStreakDay())
         assertEquals(150, prefs.getTotalEntries())

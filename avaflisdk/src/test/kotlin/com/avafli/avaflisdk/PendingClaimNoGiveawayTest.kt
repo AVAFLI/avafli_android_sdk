@@ -100,7 +100,7 @@ class PendingClaimNoGiveawayTest {
         claimStatus: String? = "pending",
         sdkConfig: SdkConfig? = null,
     ) {
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns AvafliApi.RegisterDeviceResponse(
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns AvafliApi.RegisterDeviceResponse(
             token = "tok",
             refreshToken = "ref",
             uuid = "uuid",
@@ -248,7 +248,7 @@ class PendingClaimNoGiveawayTest {
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any(), any()) }
         opens(1)
     }
 

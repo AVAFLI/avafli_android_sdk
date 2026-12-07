@@ -8,7 +8,15 @@ package com.avafli.avaflisdk
  * Consent is always handled inside the SDK's capture flow — publishers never set it.
  */
 data class AvafliUser(
-    /** Your app's unique user ID (Firebase UID, database ID, etc.) */
+    /**
+     * Your app's unique user ID (Firebase UID, database ID, etc.).
+     *
+     * Sent to the backend as `publisherUserId` on device registration (3.3.5)
+     * and on the email / profile submissions, so a player you already know is
+     * recognised on a new device and continues their existing account rather
+     * than starting over on Day 1. Use the same stable id as your own system;
+     * a guest ([GUEST]) sends none.
+     */
     val id: String,
     /** User's first name (optional — the SDK collects it at prize-claim if missing) */
     val firstName: String = "",

@@ -169,7 +169,7 @@ class PresentationControlTest {
         unregisteredImpressions = 0
 
         api = mockk()
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse()
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse()
         coEvery { api.submitUserProfile(any(), any(), any(), any(), any(), any()) } returns true
 
         secureStorage = mockk(relaxed = true)
@@ -222,7 +222,7 @@ class PresentationControlTest {
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { api.registerDevice("avafli_test_key", any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice("avafli_test_key", any(), any(), any(), any()) }
         coVerify(exactly = 1) { api.submitUserProfile(any(), any(), any(), any(), any(), any()) }
         verify(exactly = 0) { activity.startActivity(any()) }
         assertNull(lastAutoPresentDay)
@@ -251,7 +251,7 @@ class PresentationControlTest {
 
     @Test
     fun `ALWAYS auto-opens even in the first-registration session`() = runTest(dispatcher) {
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(isNewUser = true)
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(isNewUser = true)
         configure(AvafliAutoOpen.ALWAYS)
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
@@ -262,12 +262,12 @@ class PresentationControlTest {
 
     @Test
     fun `RETURNING_USERS_ONLY skips the auto-open when registerDevice reports isNewUser`() = runTest(dispatcher) {
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(isNewUser = true)
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(isNewUser = true)
         configure(AvafliAutoOpen.RETURNING_USERS_ONLY)
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
 
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
         verify(exactly = 0) { activity.startActivity(any()) }
         assertNull(lastAutoPresentDay)
         assertEquals(0, unregisteredImpressions)
@@ -289,7 +289,7 @@ class PresentationControlTest {
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 0) { api.registerDevice(any(), any(), any(), any(), any()) }
         verify(exactly = 1) { activity.startActivity(any()) }
     }
 
@@ -298,7 +298,7 @@ class PresentationControlTest {
     @Test
     fun `server autoOpenMode never overrides a client ALWAYS`() = runTest(dispatcher) {
         val sdkConfig = SdkConfig(experience = ExperienceConfig(autoOpenMode = AvafliAutoOpen.NEVER))
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(sdkConfig = sdkConfig)
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(sdkConfig = sdkConfig)
         configure(AvafliAutoOpen.ALWAYS)
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
@@ -309,7 +309,7 @@ class PresentationControlTest {
     @Test
     fun `server autoOpenMode returningUsersOnly restricts a client ALWAYS for new users`() = runTest(dispatcher) {
         val sdkConfig = SdkConfig(experience = ExperienceConfig(autoOpenMode = AvafliAutoOpen.RETURNING_USERS_ONLY))
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns
             registerResponse(isNewUser = true, sdkConfig = sdkConfig)
         configure(AvafliAutoOpen.ALWAYS)
         Avafli.onHostActivityResumed(activity)
@@ -320,7 +320,7 @@ class PresentationControlTest {
     @Test
     fun `server autoOpenEnabled false remains the hard kill switch`() = runTest(dispatcher) {
         val sdkConfig = SdkConfig(experience = ExperienceConfig(autoOpenEnabled = false, autoOpenMode = AvafliAutoOpen.ALWAYS))
-        coEvery { api.registerDevice(any(), any(), any(), any()) } returns registerResponse(sdkConfig = sdkConfig)
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } returns registerResponse(sdkConfig = sdkConfig)
         configure(AvafliAutoOpen.ALWAYS)
         Avafli.onHostActivityResumed(activity)
         advanceUntilIdle()
@@ -349,13 +349,13 @@ class PresentationControlTest {
         verify(exactly = 0) { activity.startActivity(any()) }
 
         advanceUntilIdle()
-        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any()) }
+        coVerify(exactly = 1) { api.registerDevice(any(), any(), any(), any(), any()) }
         verify(exactly = 1) { activity.startActivity(any()) }
     }
 
     @Test
     fun `present declines with NoGiveaway when registration failed`() = runTest(dispatcher) {
-        coEvery { api.registerDevice(any(), any(), any(), any()) } throws AvafliError.NetworkError("offline")
+        coEvery { api.registerDevice(any(), any(), any(), any(), any()) } throws AvafliError.NetworkError("offline")
         configure(AvafliAutoOpen.NEVER)
         var result: Result<*>? = null
         Avafli.present(activity) { result = it }

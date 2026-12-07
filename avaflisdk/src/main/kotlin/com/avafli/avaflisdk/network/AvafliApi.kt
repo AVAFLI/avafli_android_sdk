@@ -26,21 +26,32 @@ internal class AvafliApi(
 
     /**
      * Register the device and get initial tokens + giveaway.
+     *
+     * [publisherUserId] (3.3.5) is the publisher's own id for the signed-in
+     * player (`AvafliUser.id`). The backend stamps it as `pub_user_id` and
+     * uses it as the fallback lookup when the device fingerprint misses, so a
+     * known player on a new device resolves to their existing account instead
+     * of starting over as a Day-1 stranger. Omitted from the body when null
+     * — publishers who pass no id see no change on the wire. The SDK's own
+     * minted guest id is never sent here (it identifies an install, not a
+     * person); the caller passes null for guests.
      */
     suspend fun registerDevice(
         apiKey: String,
         deviceFingerprint: String,
         bundleId: String,
-        timezone: String
+        timezone: String,
+        publisherUserId: String? = null,
     ): RegisterDeviceResponse {
-        val body = mapOf(
-            "apiKey" to JsonPrimitive(apiKey),
-            "deviceFingerprint" to JsonPrimitive(deviceFingerprint),
-            "bundleId" to JsonPrimitive(bundleId),
-            "timezone" to JsonPrimitive(timezone),
-            "platformOS" to JsonPrimitive("Android"),
-            "sdkVersion" to JsonPrimitive(SDK_VERSION)
-        )
+        val body = buildMap<String, JsonElement> {
+            put("apiKey", JsonPrimitive(apiKey))
+            put("deviceFingerprint", JsonPrimitive(deviceFingerprint))
+            put("bundleId", JsonPrimitive(bundleId))
+            put("timezone", JsonPrimitive(timezone))
+            put("platformOS", JsonPrimitive("Android"))
+            put("sdkVersion", JsonPrimitive(SDK_VERSION))
+            publisherUserId?.takeIf { it.isNotBlank() }?.let { put("publisherUserId", JsonPrimitive(it)) }
+        }
 
         val response = networkClient.post("registerDevice", body)
 
@@ -756,7 +767,7 @@ internal class AvafliApi(
     companion object {
         // Single source of truth for the wire-format sdk_version. Keep in sync
         // with the Maven publish version in avaflisdk/build.gradle.kts.
-        const val SDK_VERSION = "3.3.4"
+        const val SDK_VERSION = "3.3.5"
 
         private val verificationJson = Json { ignoreUnknownKeys = true; isLenient = true }
 

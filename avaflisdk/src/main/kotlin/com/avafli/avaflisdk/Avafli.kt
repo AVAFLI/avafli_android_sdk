@@ -1072,6 +1072,11 @@ object Avafli {
         val deviceFingerprint = getDeviceFingerprint(context)
         val bundleId = context.packageName
         val timezone = TimeZone.getDefault().id
+        // The publisher's player id rides on registration (3.3.5, as web 3.3.6)
+        // so a known player on a new device is recognised on day one — but
+        // never the SDK's own minted guest id, which identifies an install,
+        // not a person. Guests send nothing, exactly as before.
+        val publisherUserId = config?.user?.takeUnless { it.isGuest }?.id
 
         logger?.debug("Registering device...")
 
@@ -1080,7 +1085,8 @@ object Avafli {
                 apiKey = apiKey,
                 deviceFingerprint = deviceFingerprint,
                 bundleId = bundleId,
-                timezone = timezone
+                timezone = timezone,
+                publisherUserId = publisherUserId,
             )
         } catch (e: AvafliError) {
             // Map a suspended/revoked publisher into the dedicated ServiceUnavailable error
