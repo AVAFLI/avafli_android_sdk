@@ -17,7 +17,7 @@ app ships once.
 
 **Contents:** [Requirements](#requirements) · [Install](#install) · [Configure](#configure) ·
 [What the user sees](#what-the-user-sees) · [Controlling presentation](#controlling-presentation) ·
-[Push reminders](#push-reminders-fcm) · [Account deletion](#account-deletion) ·
+[Push reminders](#push-reminders-fcm) · [Account deletion](#what-the-user-sees) ·
 [Analytics](#analytics) · [Testing checklist](#testing-checklist) · [API reference](#api-reference)
 
 ---
@@ -128,9 +128,10 @@ sent with device registration as `publisherUserId`: when a player you already
 know shows up on a new device (reinstall, second phone, cleared app data), the
 backend recognises them by that id and they continue their existing account
 instead of starting over on Day 1. Pass the same stable id you use in your own
-system — not an email, not a session id. `AvafliUser.GUEST` sends no
-`publisherUserId`; the SDK's own guest id is per install and is never used
-to link accounts.
+system — not an email, not a session id. On device registration
+`AvafliUser.GUEST` sends no `publisherUserId`; the SDK's own per-install
+guest id rides only on the profile submission and is never used to link
+accounts.
 
 When a guest signs in later, call `Avafli.configure(...)` again with the real
 user: attribution upgrades in place and the streak (device-anchored) carries
@@ -441,7 +442,7 @@ drawer and are not needed for integration.
 | `OptedOut` | `present()` for a user who deleted their data (within the 24 hours) |
 | `ServiceUnavailable` | Publisher account or key suspended/revoked — the SDK goes quiet |
 | `GeoBlocked` | Request from outside the US (or location unverifiable) |
-| `AlreadyClaimed` | Declared for the "already claimed today" case; 3.3.0 handles that server answer internally and never raises it |
+| `AlreadyClaimed` | Declared for the "already claimed today" case; since 3.3.0 the SDK handles that server answer internally and never raises it |
 | `NetworkError` | Transport failure (offline, timeout) — retried same-day automatically |
 | `ServerError(code, message)` | Non-2xx from the backend after the SDK's own retries |
 | `TokenRefreshFailed` | Session could not be refreshed; the drawer shows a retry state |
