@@ -19,7 +19,8 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
+      # ubuntu-latest ships the Android SDK (ANDROID_HOME set, licenses
+      # accepted); AGP fetches the compileSdk platform it needs on its own.
       - uses: gradle/actions/setup-gradle@v4
       # JVM unit tests run against the unminified debug classes only (the
       # release variant's R8 pass obfuscates internals; there is no
