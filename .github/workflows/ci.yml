@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: android-actions/setup-android@v3
+      - uses: gradle/actions/setup-gradle@v4
+      # JVM unit tests run against the unminified debug classes only (the
+      # release variant's R8 pass obfuscates internals; there is no
+      # testReleaseUnitTest task by design). assembleRelease proves the
+      # minified library still builds.
+      - name: Unit tests
+        run: ./gradlew :avaflisdk:testDebugUnitTest --stacktrace
+      - name: Release build
+        run: ./gradlew :avaflisdk:assembleRelease --stacktrace
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: avaflisdk/build/reports/tests/
