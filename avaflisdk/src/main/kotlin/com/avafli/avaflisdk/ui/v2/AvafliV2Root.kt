@@ -112,16 +112,30 @@ internal fun AvafliV2ExperienceRoot(
             spring(dampingRatio = 0.9f, stiffness = 195f),
             label = "avafliDrawer",
         )
-        // 3.3.4: the DASHBOARD drawer is content-sized — exactly header + prize
-        // card + rail + come-back bar + pinned footer — capped at drawerHeight.
-        // A tall phone gets a shorter drawer with no void above GOT IT; a short
-        // one gets the cap, the body scrolls and GOT IT stays pinned. Every other
-        // screen (and any overlay inside the drawer: legal webview, delete
-        // confirmation) keeps the fixed near-full height it is designed around.
-        // 3.3.9: the how-it-works screen is content-sized too (header + strip
-        // + three items + tagline + CTA), matching the dashboard it opens from.
-        val contentSized = (ui.screen is ExperienceScreen.Streak || ui.screen is ExperienceScreen.HowItWorks) &&
+        // 3.3.11: ONE sizing rule for every screen (web SDK 3.3.11). The
+        // drawer is exactly as tall as its content, capped at drawerHeight —
+        // min(content, cap) — and the body scrolls under the cap. The
+        // dashboard (3.3.4), how-it-works (3.3.9) and email capture (3.3.10)
+        // got there one at a time; now the loading skeleton, the code / verify
+        // screen and the status screens (which carry a 300dp floor, see
+        // AvafliV2StatusState) follow the same rule, so the drawer no longer
+        // changes height from screen to screen for no reason and the code
+        // screen has no void under "Send a new code".
+        // EXCEPTIONS keep the fixed near-full height they are designed
+        // around: the winner claim flow (its stepped form slides pages that
+        // need a definite height, and the splash / code / share / confirmation
+        // steps crossfade inside the same screen), the legal webview (a
+        // full-surface page) and the opt-out confirmation.
+        // The capture and code screens' imePadding sits inside the cap, so
+        // while a field is focused the drawer grows by the keyboard inset
+        // towards drawerHeight and shrinks back when the IME closes.
+        val contentSized = ui.screen !is ExperienceScreen.WinnerClaim &&
             legalPage == null && ui.optOutPhase == OptOutPhase.Idle
+        // 3.3.11: the drawer glides between heights when the screen (or an
+        // overlay that changes the sizing rule) changes — 320ms ease-out, as
+        // on web. Height changes within a screen (keyboard inset, inline
+        // errors) are applied immediately; see avafliAnimatedDrawerHeight.
+        val drawerHeightKey = Triple(ui.screen::class, legalPage != null, ui.optOutPhase != OptOutPhase.Idle)
         Box(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -132,7 +146,8 @@ internal fun AvafliV2ExperienceRoot(
                 )
                 .offset(y = drawerOffset)
                 .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-                .background(AvafliV2Color.gunmetal),
+                .background(AvafliV2Color.gunmetal)
+                .avafliAnimatedDrawerHeight(drawerHeightKey),
         ) {
             // The gunmetal sheet bleeds under the gesture-nav bar (flush to the
             // physical bottom), but CONTENT never renders beneath it (2.9.6):
@@ -408,7 +423,7 @@ private fun DrawerContent(
 /** Nothing to pitch (or opted out / unrecognized error) — quiet empty state. */
 @Composable
 private fun EmptyState(accent: Color, onDismiss: () -> Unit) {
-    StatusState(
+    AvafliV2StatusState(
         accent = accent,
         headline = AvafliV2Strings.EMPTY_HEADLINE,
         body = AvafliV2Strings.EMPTY_BODY,
@@ -420,7 +435,7 @@ private fun EmptyState(accent: Color, onDismiss: () -> Unit) {
 /** US-only geo-fence rejection — the person learns WHY nothing is available. */
 @Composable
 private fun GeoBlockedState(accent: Color, onDismiss: () -> Unit) {
-    StatusState(
+    AvafliV2StatusState(
         accent = accent,
         headline = AvafliV2Strings.GEO_BLOCKED_HEADLINE,
         body = AvafliV2Strings.GEO_BLOCKED_BODY,
@@ -432,7 +447,7 @@ private fun GeoBlockedState(accent: Color, onDismiss: () -> Unit) {
 /** Token refresh failed — RETRY re-registers the device and reloads. */
 @Composable
 private fun SessionExpiredState(accent: Color, onRetry: () -> Unit, onDismiss: () -> Unit) {
-    StatusState(
+    AvafliV2StatusState(
         accent = accent,
         headline = AvafliV2Strings.SESSION_EXPIRED,
         body = null,
@@ -446,7 +461,7 @@ private fun SessionExpiredState(accent: Color, onRetry: () -> Unit, onDismiss: (
 /** Status fetch failed with nothing cached to show — RETRY fetches again. */
 @Composable
 private fun OfflineState(accent: Color, onRetry: () -> Unit, onDismiss: () -> Unit) {
-    StatusState(
+    AvafliV2StatusState(
         accent = accent,
         headline = AvafliV2Strings.OFFLINE_HEADLINE,
         body = AvafliV2Strings.OFFLINE_BODY,
@@ -458,13 +473,17 @@ private fun OfflineState(accent: Color, onRetry: () -> Unit, onDismiss: () -> Un
 }
 
 /**
- * Shared full-drawer status layout: bold headline, optional body, primary
- * pill, optional secondary text action (the EmptyState look, generalized).
- * The pill takes the PUBLISHER accent (branding parity — never the Avafli
- * default blue when the publisher has themed the drawer).
+ * Shared status layout: bold headline, optional body, primary pill, optional
+ * secondary text action (the EmptyState look, generalized). The pill takes
+ * the PUBLISHER accent (branding parity — never the Avafli default blue when
+ * the publisher has themed the drawer).
+ *
+ * 3.3.11: content-sized like every other screen, with a floor so the centred
+ * copy still reads as a credible drawer rather than a strip (web: 300px).
+ * Under a cap shorter than the floor the cap wins.
  */
 @Composable
-private fun StatusState(
+internal fun AvafliV2StatusState(
     accent: Color,
     headline: String,
     body: String?,
@@ -474,7 +493,10 @@ private fun StatusState(
     onSecondary: (() -> Unit)? = null,
 ) {
     Column(
-        modifier = Modifier.fillMaxSize().padding(horizontal = 30.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = AVAFLI_STATUS_FLOOR)
+            .padding(horizontal = 30.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -515,3 +537,6 @@ private fun StatusState(
         }
     }
 }
+
+/** 3.3.11: minimum drawer height for the centred status screens. */
+internal val AVAFLI_STATUS_FLOOR = 300.dp

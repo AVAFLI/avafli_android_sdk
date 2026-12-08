@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -40,6 +39,10 @@ import androidx.compose.ui.unit.dp
  * The warm path never gets here at all: a cached giveaway plus a persisted
  * streak paints the real dashboard immediately (see
  * `AvafliExperienceViewModel.hydrateFromCache`).
+ *
+ * 3.3.11: content-sized like every other screen — the drawer is as tall as
+ * the blocked-out dashboard (plus the dashboard footer's bottom inset), not
+ * the fixed near-full height, so the glide into the real dashboard is short.
  */
 @Composable
 internal fun AvafliV2LoadingSkeleton() {
@@ -55,12 +58,12 @@ internal fun AvafliV2LoadingSkeleton() {
 
     Box(
         Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .background(AvafliV2Color.gunmetal)
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .alpha(pulse),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -122,6 +125,9 @@ internal fun AvafliV2LoadingSkeleton() {
                     .clip(RoundedCornerShape(27.dp))
                     .background(BLOCK_COLOR)
             )
+            // The dashboard footer's bottom inset, so the pill does not sit
+            // flush on the drawer's edge now that nothing fills below it.
+            Spacer(Modifier.height(18.dp))
         }
     }
 }

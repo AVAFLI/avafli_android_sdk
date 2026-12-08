@@ -4,6 +4,41 @@ All notable changes to the Avafli Android SDK are documented in this file.
 Entries for 2.9.6 and earlier predate the Avafli rename (see 3.0.0) and use
 the product's former names.
 
+## 3.3.11 — 2026-12-08
+
+3.3.10 was skipped so the Android version number lines up with the web SDK
+(3.3.11); this release carries the web SDK's 3.3.10 and 3.3.11 changes.
+
+### Changed
+
+- **One drawer height rule for every screen.** The drawer is now sized to its
+  content, capped at the near-full height, on every screen: the loading
+  skeleton, the email form, the check-your-email code screen (adoption, soft
+  verification and the winner's code), the dashboard, how-it-works and the
+  status screens (nothing to show, not available in your location, session
+  expired, offline — these have a 300dp floor so they read as a drawer rather
+  than a strip). The dashboard (3.3.4), how-it-works (3.3.9) and, in the web
+  SDK, the email form (3.3.10) had moved over one at a time; the rest still
+  took the full fixed height, so the drawer changed height from screen to
+  screen and the code screen opened with a void under "Send a new code". The
+  winner claim flow and the in-experience legal page keep the fixed height
+  (sliding form pages and a full-surface webview need a definite one), as
+  does the delete-my-data confirmation.
+- **Legal lines sit under the form.** On the email and code screens the
+  Official Rules / Privacy Policy lines and "Powered by" follow the button
+  (or the resend / cancel row) a few dp down instead of being pushed to the
+  bottom of the drawer.
+- **The drawer animates between heights.** Moving from one screen to another
+  (and opening or closing the legal page) glides the drawer to the new height
+  over 320ms instead of snapping. Off when the system animator duration scale
+  is 0 (Android's "remove animations").
+- **Keyboard behaviour on the email and code screens.** While a field has
+  focus the keyboard inset grows the drawer towards the cap and the focused
+  field, checkboxes and button are scrolled clear of the keyboard, as before;
+  when the keyboard closes the drawer returns to its content height. Height
+  changes within a screen follow the keyboard inset directly (not animated),
+  so the drawer never trails the keyboard.
+
 ## 3.3.9 — 2026-12-08
 
 3.3.7 and 3.3.8 were skipped so the Android version number lines up with the

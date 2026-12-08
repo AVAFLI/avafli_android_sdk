@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalAutofill
 import androidx.compose.ui.platform.LocalAutofillTree
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -115,15 +116,27 @@ internal fun AvafliV2CaptureScreen(
     // 2.9: flat dark background — the same gunmetal the streak dashboard's
     // drawer uses — replacing the blue radial gradient (AvafliV2TopGlow).
     // 3.1: a tap on empty background clears focus → keyboard dismisses.
+    // 3.3.11: CONTENT-SIZED like every screen (one drawer rule, web 3.3.11).
+    // Nothing here fills the height: the root caps the drawer with
+    // heightIn(max) and the scroll Column wraps header + titles + prize strip
+    // + form + CTA + legal, so a tall phone gets a drawer exactly that tall
+    // (no void between the button and the legal text) and a short one hits
+    // the cap and scrolls.
+    // With the keyboard open, imePadding (applied BEFORE verticalScroll, see
+    // avafliImeScrollable) adds the IME inset under the scroll viewport: the
+    // drawer grows by the keyboard height towards the cap, the viewport that
+    // is left above the keyboard still scrolls, so the focused field,
+    // checkboxes and CTA stay clear of it, and when the IME closes the inset
+    // animates back to 0 and the drawer returns to content height.
     Box(
         Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .background(AvafliV2Color.gunmetal)
             .avafliClearFocusOnTap()
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 // IME never blocks fields (2.9, hardened 3.1): imePadding
                 // BEFORE verticalScroll shrinks the scroll VIEWPORT above the
                 // keyboard, so bring-into-view really scrolls the email field
@@ -166,8 +179,9 @@ internal fun AvafliV2CaptureScreen(
 
             // 3.3.3: the form sits directly under the prize strip, as on iOS
             // and Flutter (the 2.9.6 even split left a dead block above the
-            // email field on tall phones). The free height goes below the
-            // CTA, with the legal block anchored to the drawer's bottom.
+            // email field on tall phones). 3.3.11: the legal block follows
+            // the CTA directly — the drawer is content-sized, so there is no
+            // free height to push it to the bottom any more.
             Column(
                 modifier = Modifier.padding(horizontal = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -234,12 +248,14 @@ internal fun AvafliV2CaptureScreen(
                 }
             }
 
-            // Anchor the legal block to the drawer's bottom (Ryan): same
-            // pattern as the code-entry screen's footer.
-            Spacer(Modifier.weight(1f, fill = true))
-
+            // 3.3.11: the legal block sits a fixed 6dp under the CTA (on top
+            // of the stack's 18dp gap — 24dp in all, as on web), instead of
+            // being pushed to the bottom of a fixed-height drawer by a
+            // weighted Spacer. The 24dp bottom padding is kept.
             Column(
-                modifier = Modifier.padding(bottom = 24.dp),
+                modifier = Modifier
+                    .padding(top = 6.dp, bottom = 24.dp)
+                    .testTag("avafli_capture_legal"),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
@@ -548,15 +564,22 @@ internal fun AvafliV2CodeEntryScreen(
     // Flat gunmetal drawer background (2.9.3) — the blue top glow is gone from
     // every screen, matching the capture screen's 2.9 treatment.
     // 3.1: a tap on empty background clears focus → keyboard dismisses.
+    // 3.3.11: CONTENT-SIZED like the capture screen (one drawer rule): the
+    // root caps the drawer with heightIn(max) and the scroll Column wraps
+    // header + title + subtitle + code box + VERIFY + resend + legal, so the
+    // drawer ends under the legal lines instead of trailing off into a void.
+    // The imePadding inside avafliImeScrollable grows the drawer by the
+    // keyboard inset towards the cap while the code box is focused and lets
+    // it shrink back when the number pad closes.
     Box(
         Modifier
-            .fillMaxSize()
+            .fillMaxWidth()
             .background(AvafliV2Color.gunmetal)
             .avafliClearFocusOnTap()
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 // IME never blocks fields (2.9, hardened 3.1): viewport-
                 // shrinking order — see avafliImeScrollable. VERIFY, "Send a
                 // new code", Cancel, and the legal footer all stay reachable
@@ -736,11 +759,17 @@ internal fun AvafliV2CodeEntryScreen(
                     )
                 }
 
-                Spacer(Modifier.weight(1f, fill = true))
-
                 // Same legal footer as the capture screen — one consent flow, one
-                // footer; without it the sheet trails off into a void.
-                AvafliV2LegalLinks(rulesUrl = rulesUrl, showPoweredBy = true)
+                // footer. 3.3.11: it sits a fixed 6dp under the last control (on
+                // top of the stack's 14dp gap — 20dp in all, as on web) instead
+                // of behind a weighted Spacer; the 24dp bottom padding is kept.
+                AvafliV2LegalLinks(
+                    rulesUrl = rulesUrl,
+                    showPoweredBy = true,
+                    modifier = Modifier
+                        .padding(top = 6.dp)
+                        .testTag("avafli_code_legal"),
+                )
                 Spacer(Modifier.height(24.dp))
             }
         }
