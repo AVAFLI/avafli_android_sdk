@@ -6,7 +6,7 @@
 [![API](https://img.shields.io/badge/minSdk-26-brightgreen.svg)](https://developer.android.com/tools/releases/platforms#8.0)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
-Version **3.3.6** · [Changelog](CHANGELOG.md) · [Dashboard](https://sdk.avafli.com/dashboard) · [Docs](https://sdk.avafli.com/android) · [info@avafli.com](mailto:info@avafli.com)
+Version **3.3.9** · [Changelog](CHANGELOG.md) · [Dashboard](https://sdk.avafli.com/dashboard) · [Docs](https://sdk.avafli.com/android) · [info@avafli.com](mailto:info@avafli.com)
 
 Avafli adds a daily-entry sweepstakes to your app. After `Avafli.configure(...)`
 the SDK opens a bottom drawer once a day, captures the user's email (Day 1),
@@ -58,12 +58,12 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.AVAFLI:avafli_android_sdk:v3.3.6")
+    implementation("com.github.AVAFLI:avafli_android_sdk:v3.3.9")
 }
 ```
 
 That coordinate is the JitPack build of this repository (Maven group
-`com.avafli`, artifact `avafli-sdk`, version `3.3.6` in `gradle.properties`).
+`com.avafli`, artifact `avafli-sdk`, version `3.3.9` in `gradle.properties`).
 
 ## Configure
 
@@ -200,7 +200,10 @@ Everything below is built into the drawer; there is nothing to wire up.
   the location cannot be verified) the drawer shows a "not available in your
   location" state instead of claiming.
 - **Branding** comes from the dashboard: logo, prize image and primary colour
-  update without an app release. The rest of the design is fixed.
+  update without an app release. If the prize image already carries the prize
+  text, it can be flagged there (3.3.9) and the Day 2+ card drops its headline
+  band, showing the stats strip and the whole image; the sponsor line of a
+  shared giveaway always keeps the band. The rest of the design is fixed.
 - **Delete my data.** Users delete their Avafli data themselves from the
   Privacy Policy screen inside the experience ("Delete my data & stop
   participating"): the erasure is identity-wide, the drawer stays silent on

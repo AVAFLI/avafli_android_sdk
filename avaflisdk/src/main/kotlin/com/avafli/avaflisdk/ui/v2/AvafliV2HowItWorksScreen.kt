@@ -33,10 +33,16 @@ internal fun AvafliV2HowItWorksScreen(
     onDone: () -> Unit,
     onClose: () -> Unit,
 ) {
+    // 3.3.9: sits on the same gunmetal as the dashboard (panel is the
+    // near-black for inner cards) and is CONTENT-SIZED like the dashboard:
+    // the outer Column wraps its children and the scroll Column only takes
+    // the height it needs (weight with fill = false), so under the root's
+    // heightIn(max) cap a tall phone gets a drawer that is exactly header +
+    // strip + items + tagline + CTA, and a short one hits the cap and scrolls.
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .background(AvafliV2Color.panel),
+            .fillMaxWidth()
+            .background(AvafliV2Color.gunmetal),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -64,7 +70,8 @@ internal fun AvafliV2HowItWorksScreen(
 
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
+                .weight(1f, fill = false)
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -77,7 +84,11 @@ internal fun AvafliV2HowItWorksScreen(
                 HowItWorksItem(
                     number = "1",
                     title = "ENTER ONCE",
-                    body = "Submit your email to receive $day1Entries entries instantly and start your streak.",
+                    body = if (visitMode) {
+                        "Submit your email to receive $day1Entries entries instantly. Every visit after that earns you more."
+                    } else {
+                        "Submit your email to receive $day1Entries entries instantly and start your streak."
+                    },
                 )
                 HowItWorksItem(
                     number = "2",
@@ -90,7 +101,7 @@ internal fun AvafliV2HowItWorksScreen(
                 )
                 HowItWorksItem(
                     number = "3",
-                    title = "KEEP YOUR STREAK GROWING",
+                    title = if (visitMode) "KEEP COMING BACK" else "KEEP YOUR STREAK GROWING",
                     body = if (visitMode) {
                         "Earn more entries with every visit. The more you come back, the bigger your rewards!"
                     } else {
@@ -118,7 +129,7 @@ internal fun AvafliV2HowItWorksScreen(
 
             AvafliV2PillButton(
                 accent = accent,
-                title = "GOT IT - START MY STREAK",
+                title = if (visitMode) "GOT IT - START EARNING" else "GOT IT - START MY STREAK",
                 modifier = Modifier
                     .padding(horizontal = 28.dp)
                     .padding(top = 20.dp),

@@ -74,6 +74,14 @@ internal fun AvafliV2PrizeCard(
      * layout is byte-for-byte what it was before.
      */
     sponsorDisclosure: String? = null,
+    /**
+     * 3.3.9 — publisher art that already says what the prize is can drop the
+     * headline band: the card is then the stats strip + the whole 3:1 art.
+     * Only honoured in the publisher-art branch; the bundled default art
+     * always keeps its headline. Callers must keep this false whenever a
+     * sponsor-of-record line has to show (mirrors web SDK 3.3.8).
+     */
+    hideHeadline: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     // Publisher art is shown WHOLE: stats strip above it, headline in a solid
@@ -97,13 +105,15 @@ internal fun AvafliV2PrizeCard(
             Box(Modifier.fillMaxWidth().aspectRatio(3f).testTag(AvafliV2PrizeCardTags.ART)) {
                 Hero(prizeImageUrl)
             }
-            Headline(
-                accent = accent,
-                prizeValue = prizeValue,
-                prizeDescription = prizeDescription,
-                sponsorDisclosure = sponsorDisclosure,
-                band = true,
-            )
+            if (!hideHeadline) {
+                Headline(
+                    accent = accent,
+                    prizeValue = prizeValue,
+                    prizeDescription = prizeDescription,
+                    sponsorDisclosure = sponsorDisclosure,
+                    band = true,
+                )
+            }
         }
         return
     }

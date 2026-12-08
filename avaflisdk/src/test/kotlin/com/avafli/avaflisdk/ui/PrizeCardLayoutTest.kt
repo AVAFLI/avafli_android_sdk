@@ -36,7 +36,7 @@ import org.robolectric.annotation.GraphicsMode
 class PrizeCardLayoutTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun setCard(url: String?) {
+    private fun setCard(url: String?, hideHeadline: Boolean = false, sponsorDisclosure: String? = null) {
         compose.setContent {
             Box(Modifier.width(331.dp)) {
                 AvafliV2PrizeCard(
@@ -46,10 +46,16 @@ class PrizeCardLayoutTest {
                     prizeImageUrl = url,
                     prizeValue = 300,
                     prizeDescription = "25,000 GEMS",
+                    sponsorDisclosure = sponsorDisclosure,
+                    hideHeadline = hideHeadline,
                 )
             }
         }
     }
+
+    /** The dashboard's rule: hide only with art and no sponsor-of-record line. */
+    private fun dashboardHides(url: String?, flag: Boolean, sponsor: String?): Boolean =
+        flag && !url.isNullOrBlank() && sponsor.isNullOrBlank()
 
     @Test
     fun publisherArtSitsWholeBetweenTheStatsStripAndTheHeadlineBand() {
@@ -78,6 +84,39 @@ class PrizeCardLayoutTest {
         // Overlay design: the headline rides the bottom edge of the 200dp card, over the art.
         assertEquals(card.bottom.value, headline.bottom.value, 0.5f)
         compose.onNodeWithTag(AvafliV2PrizeCardTags.ART).assertDoesNotExist()
+        compose.onNodeWithText("Win 25,000 GEMS").assertIsDisplayed()
+    }
+
+    // 3.3.9: art flagged as already carrying the prize text drops the headline band.
+
+    @Test
+    fun hiddenHeadline_cardIsStatsStripPlusWholeArtOnly() {
+        setCard("https://example.com/prize.png", hideHeadline = true)
+        compose.onNodeWithTag(AvafliV2PrizeCardTags.HEADLINE).assertDoesNotExist()
+        compose.onNodeWithText("Win 25,000 GEMS").assertDoesNotExist()
+        val card = compose.onNodeWithTag(AvafliV2PrizeCardTags.CARD).getBoundsInRoot()
+        val stats = compose.onNodeWithTag(AvafliV2PrizeCardTags.STATS).getBoundsInRoot()
+        val art = compose.onNodeWithTag(AvafliV2PrizeCardTags.ART).getBoundsInRoot()
+        assertEquals("art starts under the stats strip", stats.bottom.value, art.top.value, 0.5f)
+        assertEquals("art is 3:1", art.width.value / 3f, art.height.value, 0.5f)
+        assertEquals("card ends with the art", art.bottom.value, card.bottom.value, 0.5f)
+    }
+
+    @Test
+    fun sponsorLineKeepsTheHeadlineBandEvenWhenFlagged() {
+        val url = "https://example.com/prize.png"
+        val sponsor = "Sponsored by Avafli LLC"
+        setCard(url, hideHeadline = dashboardHides(url, flag = true, sponsor = sponsor), sponsorDisclosure = sponsor)
+        compose.onNodeWithTag(AvafliV2PrizeCardTags.HEADLINE).assertIsDisplayed()
+        compose.onNodeWithText(sponsor).assertIsDisplayed()
+        compose.onNodeWithText("Win 25,000 GEMS").assertIsDisplayed()
+    }
+
+    @Test
+    fun bundledArtNeverHidesTheHeadline() {
+        setCard(null, hideHeadline = true)
+        compose.onNodeWithTag(AvafliV2PrizeCardTags.CARD).assertHeightIsEqualTo(200.dp)
+        compose.onNodeWithTag(AvafliV2PrizeCardTags.HEADLINE).assertIsDisplayed()
         compose.onNodeWithText("Win 25,000 GEMS").assertIsDisplayed()
     }
 }

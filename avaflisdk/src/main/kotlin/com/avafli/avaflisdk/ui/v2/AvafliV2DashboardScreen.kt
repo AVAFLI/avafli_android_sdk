@@ -158,6 +158,11 @@ internal fun AvafliV2DashboardScreen(
                 visitMode = visitMode,
                 // 3.3.0: shared-giveaway sponsor line (null → nothing rendered).
                 sponsorDisclosure = giveaway?.sponsorDisclosure,
+                // 3.3.9: art flagged as carrying the prize text drops the
+                // headline band — never when the sponsor line must show.
+                hideHeadline = giveaway?.hidePrizeHeadline == true &&
+                    !giveaway.prizeImageUrl.isNullOrBlank() &&
+                    giveaway.sponsorDisclosure.isNullOrBlank(),
                 modifier = Modifier.padding(horizontal = 22.dp),
             )
             AvafliV2StreakRail(

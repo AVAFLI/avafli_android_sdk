@@ -767,7 +767,7 @@ internal class AvafliApi(
     companion object {
         // Single source of truth for the wire-format sdk_version. Keep in sync
         // with the Maven publish version in avaflisdk/build.gradle.kts.
-        const val SDK_VERSION = "3.3.6"
+        const val SDK_VERSION = "3.3.9"
 
         private val verificationJson = Json { ignoreUnknownKeys = true; isLenient = true }
 

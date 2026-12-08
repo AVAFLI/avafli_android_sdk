@@ -26,6 +26,14 @@ data class Giveaway(
      */
     val prizeImageUrl: String? = null,
     /**
+     * 3.3.9 — true when the publisher's `prizeImageUrl` art already carries
+     * the prize text, so the card drops the headline band and shows stats +
+     * whole art only. The backend only ever sends `true`, and only alongside
+     * `prizeImageUrl` for a non-network giveaway; absent → false. The card
+     * still ignores it whenever a `sponsorDisclosure` line must show.
+     */
+    val hidePrizeHeadline: Boolean = false,
+    /**
      * "daily" (default) = consecutive-day streak that resets on a miss.
      * "visit" = visit-count streak for low-frequency apps; never resets.
      */

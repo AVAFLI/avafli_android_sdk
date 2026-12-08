@@ -4,6 +4,36 @@ All notable changes to the Avafli Android SDK are documented in this file.
 Entries for 2.9.6 and earlier predate the Avafli rename (see 3.0.0) and use
 the product's former names.
 
+## 3.3.9 — 2026-12-08
+
+3.3.7 and 3.3.8 were skipped so the Android version number lines up with the
+web SDK (both ship these two changes as 3.3.9 today).
+
+### Added
+
+- **Prize art without the headline band.** When the prize image a publisher
+  uploaded already carries the prize text, the admin can flag it and the
+  Day 2+ card drops the headline band: stats strip + the whole 3:1 art, nothing
+  else. No API change on the SDK side — the giveaway payload gains an optional
+  `hidePrizeHeadline` (only ever `true`, only with `prizeImageUrl`), parsed
+  into `Giveaway.hidePrizeHeadline` (default `false`) and honoured by the card
+  only in the publisher-art layout. The bundled default art always keeps its
+  headline, and the band is kept whenever a sponsor-of-record line
+  (`sponsorDisclosure`) has to show, since that line rides in it. Mirrors web
+  SDK 3.3.8.
+
+### Changed
+
+- **How it works screen matches the dashboard.** It now sits on the same
+  gunmetal as the dashboard (it was the near-black `panel`), and its drawer is
+  sized to its content like the dashboard's — header, "HOW IT WORKS" strip,
+  the three steps, tagline and button — instead of always the near-full
+  height; on a short phone it still hits the cap and scrolls. Visit-mode
+  giveaways also get the remaining mode-aware copy: step 1 ("…instantly.
+  Every visit after that earns you more."), step 3's title ("KEEP COMING
+  BACK") and the button ("GOT IT - START EARNING"). Daily-streak copy is
+  unchanged.
+
 ## 3.3.6 — 2026-12-07
 
 ### Changed

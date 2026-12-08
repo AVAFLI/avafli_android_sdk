@@ -118,7 +118,9 @@ internal fun AvafliV2ExperienceRoot(
         // one gets the cap, the body scrolls and GOT IT stays pinned. Every other
         // screen (and any overlay inside the drawer: legal webview, delete
         // confirmation) keeps the fixed near-full height it is designed around.
-        val contentSized = ui.screen is ExperienceScreen.Streak &&
+        // 3.3.9: the how-it-works screen is content-sized too (header + strip
+        // + three items + tagline + CTA), matching the dashboard it opens from.
+        val contentSized = (ui.screen is ExperienceScreen.Streak || ui.screen is ExperienceScreen.HowItWorks) &&
             legalPage == null && ui.optOutPhase == OptOutPhase.Idle
         Box(
             modifier = Modifier
