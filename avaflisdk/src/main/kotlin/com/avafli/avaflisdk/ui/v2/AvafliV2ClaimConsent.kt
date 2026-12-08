@@ -79,13 +79,17 @@ private fun AvafliClaimConsentRow(
     text: AnnotatedString,
     onToggle: () -> Unit,
 ) {
+    val haptic = rememberAvafliHaptic()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
-                onClick = onToggle,
+                onClick = {
+                    haptic(AvafliHaptics.Kind.Select)
+                    onToggle()
+                },
             ),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(12.dp),

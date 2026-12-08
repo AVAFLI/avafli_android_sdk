@@ -18,5 +18,13 @@ data class AvafliOptions(
     /** Enable certificate pinning (recommended for production). */
     val enableCertificatePinning: Boolean = true,
     /** Custom timeout for network requests in seconds. */
-    val networkTimeoutSeconds: Long = 30
+    val networkTimeoutSeconds: Long = 30,
+    /**
+     * Haptic feedback inside the experience (3.4.0): a light tick on buttons,
+     * links and checkboxes, a confirm/reject pulse when an email or code goes
+     * through or is rejected, and a short pattern on the daily-claim reveal.
+     * Always subject to the device's own touch-feedback setting. Set false to
+     * turn it off entirely.
+     */
+    val hapticsEnabled: Boolean = true,
 )

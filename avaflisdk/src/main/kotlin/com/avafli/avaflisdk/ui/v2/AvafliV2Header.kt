@@ -54,12 +54,17 @@ internal fun AvafliV2CircleButton(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
+    // 3.4.0: every icon button (?, back, close) ticks on the tap.
+    val haptic = rememberAvafliHaptic()
     Box(
         modifier = modifier
             .size(36.dp)
             .clip(CircleShape)
             .background(AvafliV2Color.deepCharcoal)
-            .clickable(onClick = onClick),
+            .clickable {
+                haptic(AvafliHaptics.Kind.Tap)
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         content()

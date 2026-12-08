@@ -603,6 +603,7 @@ private fun AvafliClaimStep3(
  */
 @Composable
 private fun ClaimAvatar(accent: Color, photo: ImageBitmap?, onTap: () -> Unit) {
+    val haptic = rememberAvafliHaptic()
     Box(Modifier.size(248.dp)) {
         Box(
             modifier = Modifier
@@ -630,7 +631,10 @@ private fun ClaimAvatar(accent: Color, photo: ImageBitmap?, onTap: () -> Unit) {
                 .clip(CircleShape)
                 .background(AvafliV2Color.deepCharcoal)
                 .border(2.2.dp, accent, CircleShape)
-                .clickable(onClick = onTap)
+                .clickable {
+                    haptic(AvafliHaptics.Kind.Tap)
+                    onTap()
+                }
                 .semantics { contentDescription = "Take photo" },
             contentAlignment = Alignment.Center,
         ) {
@@ -641,13 +645,17 @@ private fun ClaimAvatar(accent: Color, photo: ImageBitmap?, onTap: () -> Unit) {
 
 @Composable
 private fun ClaimPhotoButton(title: String, icon: @Composable () -> Unit, onClick: () -> Unit) {
+    val haptic = rememberAvafliHaptic()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(47.dp)
             .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
             .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
+            .clickable {
+                haptic(AvafliHaptics.Kind.Tap)
+                onClick()
+            }
             .padding(start = 30.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(20.dp),
@@ -770,6 +778,7 @@ internal fun AvafliV2ClaimShareScreen(
     onClose: (String) -> Unit,
 ) {
     val context = LocalContext.current
+    val haptic = rememberAvafliHaptic()
     var story by remember { mutableStateOf("") }
 
     // System back must not lose a typed story: route it through the same
@@ -891,6 +900,7 @@ internal fun AvafliV2ClaimShareScreen(
                                     .size(48.dp)
                                     .clip(CircleShape)
                                     .clickable {
+                                        haptic(AvafliHaptics.Kind.Tap)
                                         AvafliShareSheet.share(context, kind, shareLine, shareUrl)
                                     }
                                     .semantics { contentDescription = "Share on ${kind.displayName}" },

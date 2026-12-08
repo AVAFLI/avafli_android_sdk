@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -69,6 +70,20 @@ internal fun AvafliV2ExperienceRoot(
     // the Privacy Policy is presented inside the drawer.
     var legalPage by remember { mutableStateOf<AvafliLegalPage?>(null) }
     val context = LocalContext.current
+    // 3.4.0: outcome haptics (email accepted, code verified / rejected, claim
+    // submitted, the daily reveal) come from the ViewModel as events; the
+    // drawer's view plays them. Gesture haptics fire at the control itself.
+    val hostView = LocalView.current
+    LaunchedEffect(viewModel) {
+        viewModel.hapticEvents.collect { kind -> AvafliHaptics.perform(hostView, kind) }
+    }
+    // 3.4.0: the streak dashboard arriving without a celebration to play gets
+    // a light tick so the screen change is felt as well as seen.
+    LaunchedEffect(ui.screen::class) {
+        if (ui.screen is ExperienceScreen.Streak && ui.pendingRevealGrant == null) {
+            AvafliHaptics.perform(hostView, AvafliHaptics.Kind.Tap)
+        }
+    }
     LaunchedEffect(Unit) {
         drawerAppeared = true
         // Same idea for the publisher's remote art: normally already warm (the
@@ -269,6 +284,9 @@ private fun DrawerContent(
             onResend = { viewModel.resendVerificationCode() },
             onInfo = { viewModel.showHowItWorks() },
             onClose = onDismiss,
+            isResending = ui.isResendingCode,
+            fieldResetSignal = ui.codeFieldReset,
+            oneTimeCode = true,
             // Adoption re-entry (2.9): a parked adoption resumes here on a
             // later open — the raw email is unknown, so the default subtitle
             // (which names it) is replaced with the pick-up-where-you-left-off
@@ -289,6 +307,9 @@ private fun DrawerContent(
             onResend = { viewModel.resendEmailVerificationCode() },
             onInfo = { viewModel.showHowItWorks() },
             onClose = onDismiss,
+            isResending = ui.isResendingCode,
+            fieldResetSignal = ui.codeFieldReset,
+            oneTimeCode = true,
             title = AvafliV2Strings.VERIFY_EMAIL_TITLE,
             subtitle = AvafliV2Strings.VERIFY_EMAIL_SUBTITLE,
             onCancel = { viewModel.cancelEmailVerification() },
@@ -525,13 +546,17 @@ internal fun AvafliV2StatusState(
             modifier = Modifier.padding(top = 24.dp).width(220.dp),
         ) { onPrimary() }
         if (secondaryTitle != null && onSecondary != null) {
+            val haptic = rememberAvafliHaptic()
             Text(
                 secondaryTitle,
                 style = AvafliV2Font.inter(14.sp, FontWeight.Bold, color = AvafliV2Color.textTertiary),
                 modifier = Modifier
                     .padding(top = 16.dp)
                     .clip(RoundedCornerShape(6.dp))
-                    .clickable { onSecondary() }
+                    .clickable {
+                        haptic(AvafliHaptics.Kind.Tap)
+                        onSecondary()
+                    }
                     .padding(horizontal = 10.dp, vertical = 6.dp),
             )
         }

@@ -910,6 +910,9 @@ object Avafli {
     /** Host-app-provided identity — prefills the winner prize-claim form. */
     internal fun getConfiguredUser(): AvafliUser? = config?.user
 
+    /** [AvafliOptions.hapticsEnabled]; on when the SDK is not configured yet. */
+    internal fun hapticsEnabled(): Boolean = config?.options?.hapticsEnabled ?: true
+
     // ── Offline retry execution ──
 
     /**

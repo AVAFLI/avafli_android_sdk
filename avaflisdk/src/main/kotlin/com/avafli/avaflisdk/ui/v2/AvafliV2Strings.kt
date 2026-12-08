@@ -35,6 +35,20 @@ internal object AvafliV2Strings {
      *  code-error slot; the code screen stays up. */
     const val CODE_RESEND_FAILED = "Couldn't send a new code. Check your connection and try again."
 
+    // ── Code screen controls (3.4.0) ──
+
+    /** VERIFY pill label while the code is being checked (beside the spinner). */
+    const val CODE_CHECKING = "CHECKING…"
+
+    /** "Send a new code" while that request is in flight. */
+    const val CODE_RESENDING = "Sending…"
+
+    /** Underlined shortcut under the field, shown while the clipboard holds text. */
+    const val CODE_PASTE = "Paste code"
+
+    /** Brief note after a Paste code tap that found no six-digit code. */
+    const val CODE_PASTE_EMPTY = "No code on the clipboard"
+
     /** Adoption code screen subtitle — names the typed email. */
     fun adoptionSubtitle(email: String): String =
         "This email is already part of an Avafli streak. Enter the 6-digit " +

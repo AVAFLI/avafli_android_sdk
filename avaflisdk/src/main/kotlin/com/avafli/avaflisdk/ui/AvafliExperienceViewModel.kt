@@ -20,13 +20,17 @@ import com.avafli.avaflisdk.network.NetworkClient
 import com.avafli.avaflisdk.services.Logger
 import com.avafli.avaflisdk.services.analytics.AnalyticsAdapter
 import com.avafli.avaflisdk.storage.PreferencesStorage
+import com.avafli.avaflisdk.ui.v2.AvafliHaptics
 import com.avafli.avaflisdk.ui.v2.AvafliV2Strings
 import com.avafli.avaflisdk.ui.v2.AvafliV2ImageWarmer
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -201,6 +205,14 @@ internal data class ExperienceUiState(
     val isSubmittingEmail: Boolean = false,
     val isVerifyingCode: Boolean = false,
     val codeError: String? = null,
+    /** A "Send a new code" request is in flight (3.4.0): the link is disabled meanwhile. */
+    val isResendingCode: Boolean = false,
+    /**
+     * Bumped when a typed code was rejected (3.4.0) so the adoption / soft-
+     * verification code screen clears its field for a fresh attempt — the
+     * error copy stays. The winner flow has its own [claimCodeFieldReset].
+     */
+    val codeFieldReset: Int = 0,
     /**
      * Transport failure of the email submit itself — surfaced inline on the
      * capture screen (the user stays there and can retry; a failed submit is
@@ -339,6 +351,20 @@ internal class AvafliExperienceViewModel(
 
     private val _uiState = MutableStateFlow(ExperienceUiState())
     val uiState: StateFlow<ExperienceUiState> = _uiState.asStateFlow()
+
+    /**
+     * Haptics for outcomes the screens cannot see as a gesture (3.4.0): an
+     * email accepted, a code verified or rejected, the claim submitted, the
+     * daily reveal. The root collects this and plays each on the drawer's
+     * view (AvafliHaptics). Buffered so a result landing before the collector
+     * is up is not lost; never suspends the caller.
+     */
+    private val _hapticEvents = MutableSharedFlow<AvafliHaptics.Kind>(extraBufferCapacity = 8)
+    val hapticEvents: SharedFlow<AvafliHaptics.Kind> = _hapticEvents.asSharedFlow()
+
+    private fun haptic(kind: AvafliHaptics.Kind) {
+        _hapticEvents.tryEmit(kind)
+    }
 
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
@@ -904,6 +930,7 @@ internal class AvafliExperienceViewModel(
         val ui = _uiState.value
         if (ui.pendingRevealGrant == null || ui.claimRevealed) return
         _uiState.value = ui.copy(claimRevealed = true)
+        haptic(AvafliHaptics.Kind.Celebrate)
     }
 
     /**
@@ -1024,8 +1051,10 @@ internal class AvafliExperienceViewModel(
                         codeError = null,
                         screen = ExperienceScreen.CodeEntry(email),
                     )
+                    haptic(AvafliHaptics.Kind.Success)
                     return@launch
                 }
+                haptic(AvafliHaptics.Kind.Success)
                 // Persist the non-PII "email submitted" flag only AFTER the
                 // backend accepted the submit. (The raw email is deliberately
                 // never stored locally — PII-High.) Setting it before/despite
@@ -1064,6 +1093,7 @@ internal class AvafliExperienceViewModel(
                         emailSubmitError = AvafliV2Strings.EMAIL_SUBMIT_FAILED,
                     )
                 }
+                haptic(AvafliHaptics.Kind.Error)
                 _uiState.value = _uiState.value.copy(isSubmittingEmail = false)
                 return@launch
             }
@@ -1096,6 +1126,7 @@ internal class AvafliExperienceViewModel(
                 Avafli.clearAdoptionPending()
                 preferencesStorage.remove(adoptionCodeSentAtKey)
                 _uiState.value = _uiState.value.copy(isVerifyingCode = false)
+                haptic(AvafliHaptics.Kind.Success)
                 loadInternal(claimBeforeDashboard = true)
             } catch (e: Exception) {
                 logger.error("Adoption code check failed: ${e.message}", e)
@@ -1111,7 +1142,9 @@ internal class AvafliExperienceViewModel(
                 _uiState.value = _uiState.value.copy(
                     isVerifyingCode = false,
                     codeError = codeError,
+                    codeFieldReset = _uiState.value.codeFieldReset + 1,
                 )
+                haptic(AvafliHaptics.Kind.Error)
             }
         }
     }
@@ -1133,22 +1166,24 @@ internal class AvafliExperienceViewModel(
         // resend goes through restageAdoption instead of re-submitting.
         if (pendingVerification == null) {
             val screen = _uiState.value.screen as? ExperienceScreen.CodeEntry ?: return
-            if (!screen.restaged || _uiState.value.isVerifyingCode) return
+            if (!screen.restaged || _uiState.value.isVerifyingCode || _uiState.value.isResendingCode) return
             viewModelScope.launch {
-                _uiState.value = _uiState.value.copy(codeError = null)
+                _uiState.value = _uiState.value.copy(codeError = null, isResendingCode = true)
                 try {
                     api.restageAdoption().also { if (it) markAdoptionCodeSent() }
                 } catch (e: Exception) {
                     logger.error("Restage resend failed: ${e.message}", e)
                     _uiState.value = _uiState.value.copy(codeError = AvafliV2Strings.CODE_RESEND_FAILED)
+                } finally {
+                    _uiState.value = _uiState.value.copy(isResendingCode = false)
                 }
             }
             return
         }
         val (email, age, marketing) = pendingVerification ?: return
-        if (_uiState.value.isVerifyingCode) return
+        if (_uiState.value.isVerifyingCode || _uiState.value.isResendingCode) return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(codeError = null)
+            _uiState.value = _uiState.value.copy(codeError = null, isResendingCode = true)
             try {
                 val result = api.submitEmail(
                     email = email,
@@ -1159,16 +1194,21 @@ internal class AvafliExperienceViewModel(
                 if (result.verificationRequired) {
                     // Fresh code sent — stay on the code screen, ready for input.
                     pendingVerification = Triple(email, age, marketing)
+                    _uiState.value = _uiState.value.copy(isResendingCode = false)
                     return@launch
                 }
                 // Verification is no longer required (e.g. the merge already
                 // completed) — proceed exactly like a plain successful submit.
                 preferencesStorage.saveEmailSubmitted(true)
                 Avafli.noteEmailConsent()
+                _uiState.value = _uiState.value.copy(isResendingCode = false)
                 loadInternal(claimBeforeDashboard = true)
             } catch (e: Exception) {
                 logger.error("Resend verification code failed: ${e.message}", e)
-                _uiState.value = _uiState.value.copy(codeError = AvafliV2Strings.CODE_RESEND_FAILED)
+                _uiState.value = _uiState.value.copy(
+                    codeError = AvafliV2Strings.CODE_RESEND_FAILED,
+                    isResendingCode = false,
+                )
             }
         }
     }
@@ -1224,10 +1264,13 @@ internal class AvafliExperienceViewModel(
                     _uiState.value = _uiState.value.copy(
                         isVerifyingCode = false,
                         codeError = AvafliV2Strings.CODE_MISMATCH,
+                        codeFieldReset = _uiState.value.codeFieldReset + 1,
                     )
+                    haptic(AvafliHaptics.Kind.Error)
                     return@launch
                 }
                 analytics?.trackEvent("avafli_email_verified")
+                haptic(AvafliHaptics.Kind.Success)
                 val previous = screenBeforeEmailVerify ?: _uiState.value.screen
                 _uiState.value = _uiState.value.copy(
                     isVerifyingCode = false,
@@ -1249,7 +1292,9 @@ internal class AvafliExperienceViewModel(
                 _uiState.value = _uiState.value.copy(
                     isVerifyingCode = false,
                     codeError = codeError,
+                    codeFieldReset = _uiState.value.codeFieldReset + 1,
                 )
+                haptic(AvafliHaptics.Kind.Error)
             }
         }
     }
@@ -1260,14 +1305,16 @@ internal class AvafliExperienceViewModel(
      * person ready to type. Mirrors the adoption resend's stay-on-screen fix.
      */
     fun resendEmailVerificationCode() {
-        if (_uiState.value.isVerifyingCode) return
+        if (_uiState.value.isVerifyingCode || _uiState.value.isResendingCode) return
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(codeError = null)
+            _uiState.value = _uiState.value.copy(codeError = null, isResendingCode = true)
             try {
                 api.resendEmailVerification()
             } catch (e: Exception) {
                 logger.error("Resend email verification failed: ${e.message}", e)
                 _uiState.value = _uiState.value.copy(codeError = AvafliV2Strings.CODE_RESEND_FAILED)
+            } finally {
+                _uiState.value = _uiState.value.copy(isResendingCode = false)
             }
         }
     }
@@ -1861,6 +1908,7 @@ internal class AvafliExperienceViewModel(
                         codeError = AvafliV2Strings.CODE_MISMATCH,
                         claimCodeFieldReset = _uiState.value.claimCodeFieldReset + 1,
                     )
+                    haptic(AvafliHaptics.Kind.Error)
                     return@launch
                 }
                 claimInboxProven(
@@ -1940,6 +1988,7 @@ internal class AvafliExperienceViewModel(
                 else -> ui.copy(codeError = AvafliV2Strings.CLAIM_CODE_FAILED)
             }
         }
+        haptic(AvafliHaptics.Kind.Error)
     }
 
     /**
@@ -1993,7 +2042,10 @@ internal class AvafliExperienceViewModel(
             claimCodeResendAtMs = null,
             claimCodeVerified = celebrate,
         )
-        if (celebrate) delay(CLAIM_CODE_VERIFIED_HOLD_MS)
+        if (celebrate) {
+            haptic(AvafliHaptics.Kind.Success)
+            delay(CLAIM_CODE_VERIFIED_HOLD_MS)
+        }
         // Only from the code screen: a person who went Back to the splash
         // meanwhile reaches the form on their next CONTINUE.
         val ui = _uiState.value
@@ -2117,6 +2169,7 @@ internal class AvafliExperienceViewModel(
                 // in, so abandoning the share screen loses nothing.
                 // The claim is in — nothing is pending any more.
                 Avafli.notePrizeClaimPending(false)
+                haptic(AvafliHaptics.Kind.Success)
                 _uiState.value = _uiState.value.copy(
                     isSubmittingClaim = false,
                     submittedClaimForm = form,

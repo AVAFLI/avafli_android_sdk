@@ -241,12 +241,16 @@ internal fun AvafliV2PinnedFooterLayout(
  */
 @Composable
 private fun VerifyEmailChip(accent: Color, onTap: () -> Unit) {
+    val haptic = rememberAvafliHaptic()
     Row(
         modifier = Modifier
             .padding(horizontal = 22.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(accent.copy(alpha = 0.14f))
-            .clickable { onTap() }
+            .clickable {
+                haptic(AvafliHaptics.Kind.Tap)
+                onTap()
+            }
             .padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -275,6 +279,7 @@ private fun DashboardNoticeBanner(
     message: String,
     onRetry: (() -> Unit)?,
 ) {
+    val haptic = rememberAvafliHaptic()
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -295,7 +300,10 @@ private fun DashboardNoticeBanner(
                 style = AvafliV2Font.inter(13.sp, FontWeight.Bold, color = accent),
                 modifier = Modifier
                     .clip(RoundedCornerShape(6.dp))
-                    .clickable { onRetry() }
+                    .clickable {
+                        haptic(AvafliHaptics.Kind.Tap)
+                        onRetry()
+                    }
                     .padding(horizontal = 6.dp, vertical = 4.dp),
             )
         }

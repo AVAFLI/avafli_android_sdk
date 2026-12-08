@@ -6,7 +6,7 @@
 [![API](https://img.shields.io/badge/minSdk-26-brightgreen.svg)](https://developer.android.com/tools/releases/platforms#8.0)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF.svg?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 
-Version **3.3.11** · [Changelog](CHANGELOG.md) · [Dashboard](https://sdk.avafli.com/dashboard) · [Docs](https://sdk.avafli.com/android) · [info@avafli.com](mailto:info@avafli.com)
+Version **3.4.0** · [Changelog](CHANGELOG.md) · [Dashboard](https://sdk.avafli.com/dashboard) · [Docs](https://sdk.avafli.com/android) · [info@avafli.com](mailto:info@avafli.com)
 
 Avafli adds a daily-entry sweepstakes to your app. After `Avafli.configure(...)`
 the SDK opens a bottom drawer once a day, captures the user's email (Day 1),
@@ -58,12 +58,12 @@ dependencyResolutionManagement {
 
 ```kotlin
 dependencies {
-    implementation("com.github.AVAFLI:avafli_android_sdk:v3.3.11")
+    implementation("com.github.AVAFLI:avafli_android_sdk:v3.4.0")
 }
 ```
 
 That coordinate is the JitPack build of this repository (Maven group
-`com.avafli`, artifact `avafli-sdk`, version `3.3.11` in `gradle.properties`).
+`com.avafli`, artifact `avafli-sdk`, version `3.4.0` in `gradle.properties`).
 
 ## Configure
 
@@ -103,6 +103,7 @@ class ExampleApplication : Application() {
                 options = AvafliOptions(
                     debugLogging = BuildConfig.DEBUG,  // Logcat tag "Avafli-SDK"
                     enablePushReminders = true,        // default; needs FCM in your app, see below
+                    hapticsEnabled = true,             // default; light haptics on taps and outcomes
                 ),
             )
         )
@@ -427,6 +428,7 @@ drawer and are not needed for integration.
 | `enablePushReminders` | `Boolean` | `true` | Gates `registerForPushNotifications()` / `onNewToken()` |
 | `enableCertificatePinning` | `Boolean` | `true` | Pins the backend's CA chain (Google Trust Services root + intermediate) |
 | `networkTimeoutSeconds` | `Long` | `30` | Connect/read/write timeout |
+| `hapticsEnabled` | `Boolean` | `true` | Haptic feedback inside the experience: a light tick on buttons, links and checkboxes, a confirm/reject pulse when an email or code is accepted or rejected, a short pattern on the daily reveal. Always subject to the device's touch-feedback setting; `false` turns it off |
 
 ### `enum class AvafliAutoOpen` — `ALWAYS`, `RETURNING_USERS_ONLY`, `NEVER`
 

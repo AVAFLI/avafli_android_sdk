@@ -4,6 +4,38 @@ All notable changes to the Avafli Android SDK are documented in this file.
 Entries for 2.9.6 and earlier predate the Avafli rename (see 3.0.0) and use
 the product's former names.
 
+## 3.4.0 — 2026-12-08
+
+### Added
+
+- **Paste code.** When the clipboard holds text, the code screen shows an
+  underlined "Paste code" shortcut under the field. A tap reads the clipboard
+  and fills and submits the first six-digit code in it ("Your code is 123 456"
+  works); when there is none, a short "No code on the clipboard" note shows
+  for a couple of seconds. The shortcut only checks the clip *description*
+  until the tap, so it never triggers Android's clipboard-access toast on its
+  own, and it re-checks when the app comes back from the mail app.
+- **Haptic feedback.** Buttons, text links, icon buttons (close, ?, back) and
+  checkboxes tick on the tap; an accepted email, a verified code and a
+  submitted winner claim give a confirm pulse; a wrong code or a failed submit
+  gives a reject pulse; the daily-claim reveal plays a short two-beat pattern.
+  Everything respects the device's touch-feedback setting. New option
+  `AvafliOptions.hapticsEnabled` (default `true`) turns it all off.
+
+### Changed
+
+- **Code screen while checking.** The VERIFY pill now dims, stops taking taps
+  and shows a spinner beside "CHECKING…" instead of only changing its label.
+  The field ignores edits during the check but keeps focus and the keyboard;
+  "Send a new code" is dimmed and disabled while a check or a resend is in
+  flight (the link reads "Sending…" during a resend).
+- **Code entry.** The field takes focus as the screen opens so the number pad
+  (and any code the keyboard offers from an SMS or the clipboard) is up at
+  once; it is marked as a one-time code for autofill on every flow, not only
+  the winner's. Typing or pasting is digits-only, submits once on the sixth
+  digit, and a paste of "123 456" lands as 123456. After a wrong code the
+  field clears for a fresh attempt while the error copy stays.
+
 ## 3.3.11 — 2026-12-08
 
 3.3.10 was skipped so the Android version number lines up with the web SDK

@@ -38,7 +38,7 @@ import org.robolectric.annotation.GraphicsMode
 class CodeEntryContentSizedTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun setScreen(cap: Int, withCancel: Boolean = false) {
+    private fun setScreen(cap: Int, withCancel: Boolean = false, withPaste: Boolean = false) {
         compose.setContent {
             Box(Modifier.width(393.dp).heightIn(max = cap.dp).testTag("drawer")) {
                 AvafliV2CodeEntryScreen(
@@ -53,6 +53,7 @@ class CodeEntryContentSizedTest {
                     onInfo = {},
                     onClose = {},
                     onCancel = if (withCancel) ({}) else null,
+                    clipboardHasText = withPaste,
                 )
             }
         }
@@ -91,6 +92,16 @@ class CodeEntryContentSizedTest {
         // 14dp gap + the block's 6dp top padding (Cancel's own padding is
         // inside its clickable bounds).
         assertEquals(20f, legal.top.value - cancel.bottom.value, 1f)
+    }
+
+    @Test
+    fun tallScreen_withPasteButton_stillContentSized() {
+        setScreen(1400, withPaste = true)
+        val drawer = compose.onNodeWithTag("drawer").getBoundsInRoot()
+        val legal = compose.onNodeWithTag("avafli_code_legal").getBoundsInRoot()
+        compose.onNodeWithTag("avafli_code_paste").assertIsDisplayed()
+        assertTrue("content-sized, not the cap: ${drawer.height}", drawer.height.value < 1000f)
+        assertEquals(38f, drawer.bottom.value - legal.bottom.value, 1f)
     }
 
     @Test

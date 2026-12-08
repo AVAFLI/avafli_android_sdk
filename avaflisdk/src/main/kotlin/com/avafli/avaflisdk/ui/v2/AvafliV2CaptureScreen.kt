@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.AutofillNode
 import androidx.compose.ui.autofill.AutofillType
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -52,6 +54,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.avafli.avaflisdk.R
 import com.avafli.avaflisdk.domain.Giveaway
 import com.avafli.avaflisdk.domain.AvafliFieldValidation
@@ -107,6 +112,8 @@ internal fun AvafliV2CaptureScreen(
     val lockedEmail = prefilledEmail?.trim()?.lowercase()?.takeIf {
         it.contains("@") && it.contains(".") && it.length in 6..254
     }
+
+    val haptic = rememberAvafliHaptic()
 
     val day1Entries = giveaway?.streakLadder?.firstOrNull() ?: 10
     val emailValid = lockedEmail != null || AvafliFieldValidation.isValidEmail(email)
@@ -278,6 +285,7 @@ internal fun AvafliV2CaptureScreen(
                         append("Your email lets us contact you if you win. By entering you agree to the ")
                         withLink(
                             LinkAnnotation.Clickable("rules", linkStyles) {
+                                haptic(AvafliHaptics.Kind.Tap)
                                 openLegal(AvafliV2Strings.OFFICIAL_RULES_LINK, rulesUrl)
                             },
                         ) {
@@ -286,6 +294,7 @@ internal fun AvafliV2CaptureScreen(
                         append(" & ")
                         withLink(
                             LinkAnnotation.Clickable("privacy", linkStyles) {
+                                haptic(AvafliHaptics.Kind.Tap)
                                 openLegal(
                                     AvafliV2Strings.PRIVACY_POLICY_LINK,
                                     AvafliLegalWebPolicy.privacyUrlForApp(),
@@ -450,11 +459,15 @@ private const val DEFAULT_MARKETING_CONSENT_TEXT = "I agree to receive marketing
  */
 @Composable
 private fun ConsentCheckbox(accent: Color, checked: Boolean, text: String, onToggle: () -> Unit) {
+    val haptic = rememberAvafliHaptic()
     Row(
         modifier = Modifier.clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null,
-            onClick = onToggle,
+            onClick = {
+                haptic(AvafliHaptics.Kind.Select)
+                onToggle()
+            },
         ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -537,6 +550,13 @@ internal fun AvafliV2CodeEntryScreen(
     showContactHelp: Boolean = false,
     /** Marks the field as a one-time code for the platform's autofill. */
     oneTimeCode: Boolean = false,
+    /** A "Send a new code" request is in flight: the link is dimmed and disabled. */
+    isResending: Boolean = false,
+    /**
+     * Whether the clipboard currently holds text (drives the "Paste code"
+     * shortcut). Null → read the system clipboard; tests pass a value.
+     */
+    clipboardHasText: Boolean? = null,
 ) {
     var code by remember { mutableStateOf("") }
     LaunchedEffect(fieldResetSignal) {
@@ -552,7 +572,10 @@ internal fun AvafliV2CodeEntryScreen(
             delay(leftMs % 1000 + 1)
         }
     }
-    val resendEnabled = resendSecondsLeft <= 0
+    // 3.4.0: the link is a control only while nothing is in flight — not
+    // during the cooldown, not while a resend is out, not while VERIFY is
+    // checking (a new code would invalidate the one being checked).
+    val resendEnabled = resendSecondsLeft <= 0 && !isResending && !isVerifying
     if (onBack != null) androidx.activity.compose.BackHandler(onBack = onBack)
     // IME never blocks fields (2.9): scroll the code box above the keyboard
     // when it gains focus.
@@ -560,6 +583,57 @@ internal fun AvafliV2CodeEntryScreen(
         androidx.compose.foundation.relocation.BringIntoViewRequester()
     }
     val focusManager = LocalFocusManager.current
+    val haptic = rememberAvafliHaptic()
+
+    // 3.4.0: the field takes focus as the screen appears, so the number pad
+    // (and any code the keyboard offers from the clipboard or an SMS/autofill
+    // service) is up before the person reaches for it.
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        try {
+            focusRequester.requestFocus()
+        } catch (_: IllegalStateException) {
+            // Not attached yet (a transition frame) — the field is still
+            // tappable; nothing to recover.
+        }
+    }
+
+    // 3.4.0: "Paste code" shortcut. Availability comes from the clip
+    // DESCRIPTION (no clipboard-access toast on Android 12+; reading the text
+    // does show one, which is fine on the person's own tap), re-checked when
+    // the app comes back to the foreground — the copy usually happens in the
+    // mail app in between.
+    val context = LocalContext.current
+    var clipHasText by remember { mutableStateOf(clipboardHasText ?: false) }
+    var pasteNotice by remember { mutableStateOf<String?>(null) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, clipboardHasText) {
+        fun refresh() {
+            clipHasText = clipboardHasText ?: AvafliV2Clipboard.hasText(context)
+        }
+        refresh()
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) refresh()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    LaunchedEffect(pasteNotice) {
+        if (pasteNotice != null) {
+            delay(2500)
+            pasteNotice = null
+        }
+    }
+
+    // One path for every way a code lands in the field (typing, a paste into
+    // the field, the Paste code shortcut, autofill): digits only, six at most,
+    // submitted once on the sixth. Nothing changes while a check is running.
+    fun acceptInput(raw: String) {
+        if (isVerifying) return
+        val digits = AvafliV2CodeText.digitsForField(raw)
+        code = digits
+        if (digits.length == 6) onSubmit(digits)
+    }
 
     // Flat gunmetal drawer background (2.9.3) — the blue top glow is gone from
     // every screen, matching the capture screen's 2.9 treatment.
@@ -633,18 +707,17 @@ internal fun AvafliV2CodeEntryScreen(
                         }
                         BasicTextField(
                             value = code,
-                            onValueChange = { new ->
-                                val digits = new.filter { it.isDigit() }.take(6)
-                                code = digits
-                                // Auto-submit on the sixth digit.
-                                if (digits.length == 6 && !isVerifying) onSubmit(digits)
-                            },
+                            // Edits are ignored (not refused with readOnly,
+                            // which would drop the keyboard) while a check
+                            // runs; the field keeps focus and the pad stays up.
+                            onValueChange = { new -> acceptInput(new) },
                             textStyle = AvafliV2Font.inter(22.sp, FontWeight.Bold, color = AvafliV2Color.gunmetal)
                                 .copy(textAlign = TextAlign.Center),
                             singleLine = true,
                             cursorBrush = SolidColor(AvafliV2Color.gunmetal),
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Number,
+                                autoCorrectEnabled = false,
                                 imeAction = ImeAction.Done,
                             ),
                             // Done closes the number pad; a complete code
@@ -654,17 +727,57 @@ internal fun AvafliV2CodeEntryScreen(
                             ),
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .focusRequester(focusRequester)
+                                .testTag("avafli_code_field")
                                 .avafliBringIntoViewOnFocus(bringIntoView)
                                 .then(
                                     if (oneTimeCode) {
-                                        Modifier.avafliOneTimeCodeAutofill { filled ->
-                                            val digits = filled.filter { it.isDigit() }.take(6)
-                                            code = digits
-                                            if (digits.length == 6 && !isVerifying) onSubmit(digits)
-                                        }
+                                        Modifier.avafliOneTimeCodeAutofill { filled -> acceptInput(filled) }
                                     } else Modifier
                                 ),
                         )
+                    }
+                }
+
+                // 3.4.0: one-tap paste of a copied code. Shown only while the
+                // clipboard holds text; a tap reads the clip and submits the
+                // first six-digit code in it, or says there was none.
+                if (clipHasText || pasteNotice != null) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        if (clipHasText) {
+                            Text(
+                                AvafliV2Strings.CODE_PASTE,
+                                style = AvafliV2Font.inter(14.sp, FontWeight.Bold, color = Color(0xFF7FB0FF))
+                                    .copy(textDecoration = TextDecoration.Underline),
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable(enabled = !isVerifying) {
+                                        haptic(AvafliHaptics.Kind.Tap)
+                                        val found = AvafliV2CodeText.extractCode(
+                                            AvafliV2Clipboard.readText(context),
+                                        )
+                                        if (found != null) {
+                                            acceptInput(found)
+                                        } else {
+                                            haptic(AvafliHaptics.Kind.Warning)
+                                            pasteNotice = AvafliV2Strings.CODE_PASTE_EMPTY
+                                        }
+                                    }
+                                    .alpha(if (isVerifying) 0.5f else 1f)
+                                    .padding(6.dp)
+                                    .testTag("avafli_code_paste"),
+                            )
+                        }
+                        if (pasteNotice != null) {
+                            Text(
+                                pasteNotice!!,
+                                style = AvafliV2Font.inter(13.sp, color = Color.White.copy(alpha = 0.75f)),
+                                textAlign = TextAlign.Center,
+                            )
+                        }
                     }
                 }
 
@@ -693,7 +806,10 @@ internal fun AvafliV2CodeEntryScreen(
                                     .copy(textDecoration = TextDecoration.Underline),
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(6.dp))
-                                    .clickable { onRetry() }
+                                    .clickable {
+                                        haptic(AvafliHaptics.Kind.Tap)
+                                        onRetry()
+                                    }
                                     .padding(6.dp),
                             )
                         }
@@ -708,10 +824,13 @@ internal fun AvafliV2CodeEntryScreen(
                     )
                 }
 
+                // 3.4.0: busy = dimmed, not clickable, spinner + "CHECKING…"
+                // (the pill handles all three from isLoading).
                 AvafliV2PillButton(
                     accent = accent,
                     title = "VERIFY",
                     isLoading = isVerifying,
+                    loadingTitle = AvafliV2Strings.CODE_CHECKING,
                     enabled = !isVerifying && code.length == 6,
                     onClick = { if (code.length == 6) onSubmit(code) },
                 )
@@ -721,25 +840,29 @@ internal fun AvafliV2CodeEntryScreen(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable(enabled = resendEnabled) { onResend() }
+                        .clickable(enabled = resendEnabled) {
+                            haptic(AvafliHaptics.Kind.Tap)
+                            onResend()
+                        }
                         .alpha(if (resendEnabled) 1f else 0.5f)
-                        .padding(6.dp),
+                        .padding(6.dp)
+                        .testTag("avafli_code_resend"),
                 ) {
                     Text(
                         "Didn't get it? ",
                         style = AvafliV2Font.inter(14.sp, color = Color.White.copy(alpha = 0.65f)),
                     )
-                    if (resendEnabled) {
-                        Text(
-                            "Send a new code",
-                            style = AvafliV2Font.inter(14.sp, FontWeight.Bold, color = Color(0xFF7FB0FF))
-                                .copy(textDecoration = TextDecoration.Underline),
-                        )
-                    } else {
+                    if (resendSecondsLeft > 0) {
                         // Cooling down: the action reads as a countdown, not a link.
                         Text(
                             AvafliV2Strings.claimCodeResendCountdown(resendSecondsLeft),
                             style = AvafliV2Font.inter(14.sp, FontWeight.Bold, color = Color(0xFF7FB0FF)),
+                        )
+                    } else {
+                        Text(
+                            if (isResending) AvafliV2Strings.CODE_RESENDING else "Send a new code",
+                            style = AvafliV2Font.inter(14.sp, FontWeight.Bold, color = Color(0xFF7FB0FF))
+                                .copy(textDecoration = if (resendEnabled) TextDecoration.Underline else TextDecoration.None),
                         )
                     }
                 }
@@ -754,7 +877,10 @@ internal fun AvafliV2CodeEntryScreen(
                         style = AvafliV2Font.inter(14.sp, FontWeight.Bold, color = AvafliV2Color.textTertiary),
                         modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .clickable { onCancel() }
+                            .clickable {
+                                haptic(AvafliHaptics.Kind.Tap)
+                                onCancel()
+                            }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                     )
                 }
@@ -783,6 +909,7 @@ internal fun AvafliV2CodeEntryScreen(
 @Composable
 private fun ContactHelpLine() {
     val context = LocalContext.current
+    val haptic = rememberAvafliHaptic()
     Text(
         buildAnnotatedString {
             append(AvafliV2Strings.CLAIM_CODE_HELP_PREFIX)
@@ -796,6 +923,7 @@ private fun ContactHelpLine() {
                         ),
                     ),
                 ) {
+                    haptic(AvafliHaptics.Kind.Tap)
                     try {
                         context.startActivity(
                             Intent(

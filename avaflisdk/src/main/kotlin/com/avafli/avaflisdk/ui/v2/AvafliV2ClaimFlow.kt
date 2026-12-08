@@ -99,6 +99,7 @@ internal fun AvafliV2WinnerClaimFlow(
                     fieldResetSignal = ui.claimCodeFieldReset,
                     showContactHelp = true,
                     oneTimeCode = true,
+                    isResending = ui.claimCodeSend is ClaimCodeSend.Sending,
                 )
             }
 

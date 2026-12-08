@@ -16,7 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -24,6 +26,12 @@ import androidx.compose.ui.unit.sp
 
 // CTA pill + legal links, ported from iOS AvafliV2PillButton / AvafliV2LegalLinks.
 
+/**
+ * The CTA pill. While [isLoading] it is dimmed, not clickable, and shows a
+ * spinner — with [loadingTitle] beside it when the caller has one ("CHECKING…"
+ * on the code screen, 3.4.0), so a busy pill reads as busy rather than as a
+ * button whose label changed. Every click fires a [AvafliHaptics.Kind.Tap].
+ */
 @Composable
 internal fun AvafliV2PillButton(
     accent: Color,
@@ -31,23 +39,41 @@ internal fun AvafliV2PillButton(
     isLoading: Boolean = false,
     enabled: Boolean = true,
     modifier: Modifier = Modifier,
+    loadingTitle: String? = null,
     onClick: () -> Unit,
 ) {
+    val haptic = rememberAvafliHaptic()
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(60.dp)
+            .alpha(if (isLoading) 0.6f else 1f)
             .clip(CircleShape)
             .background(accent)
-            .clickable(enabled = enabled && !isLoading, onClick = onClick),
+            .clickable(enabled = enabled && !isLoading) {
+                haptic(AvafliHaptics.Kind.Tap)
+                onClick()
+            }
+            .then(if (isLoading) Modifier.testTag("avafli_pill_loading") else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (isLoading) {
-            CircularProgressIndicator(
-                color = Color.White,
-                strokeWidth = 2.5.dp,
-                modifier = Modifier.size(26.dp),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CircularProgressIndicator(
+                    color = Color.White,
+                    strokeWidth = 2.5.dp,
+                    modifier = Modifier.size(if (loadingTitle != null) 22.dp else 26.dp),
+                )
+                if (loadingTitle != null) {
+                    Text(
+                        loadingTitle,
+                        style = AvafliV2Font.inter(22.sp, FontWeight.ExtraBold, tracking = (-0.66).sp, color = Color.White),
+                    )
+                }
+            }
         } else {
             AvafliAutoSizeText(
                 title,
@@ -68,6 +94,7 @@ internal fun AvafliV2LegalLinks(
     // with ?app=1 (the in-app build). Both open INSIDE the experience via the
     // legal webview (2.9.4) instead of bouncing out to a browser.
     val openLegal = rememberAvafliLegalOpener()
+    val haptic = rememberAvafliHaptic()
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -81,6 +108,7 @@ internal fun AvafliV2LegalLinks(
                 "OFFICIAL RULES",
                 style = AvafliV2Font.inter(12.sp, color = AvafliV2Color.textSecondary),
                 modifier = Modifier.clickable(onClick = {
+                    haptic(AvafliHaptics.Kind.Tap)
                     openLegal(AvafliV2Strings.OFFICIAL_RULES_LINK, rulesUrl)
                 }),
             )
@@ -94,6 +122,7 @@ internal fun AvafliV2LegalLinks(
                 "PRIVACY POLICY",
                 style = AvafliV2Font.inter(12.sp, color = AvafliV2Color.textSecondary),
                 modifier = Modifier.clickable(onClick = {
+                    haptic(AvafliHaptics.Kind.Tap)
                     openLegal(AvafliV2Strings.PRIVACY_POLICY_LINK, AvafliLegalWebPolicy.privacyUrlForApp())
                 }),
             )

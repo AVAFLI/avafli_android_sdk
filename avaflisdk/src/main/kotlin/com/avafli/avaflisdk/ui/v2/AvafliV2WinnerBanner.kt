@@ -40,12 +40,16 @@ internal fun AvafliV2WinnerBanner(
     onTap: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val haptic = rememberAvafliHaptic()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .height(70.dp)
             .background(AvafliV2Color.deepCharcoal)
-            .clickable(onClick = onTap)
+            .clickable {
+                haptic(AvafliHaptics.Kind.Tap)
+                onTap()
+            }
             .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

@@ -42,6 +42,7 @@ internal fun AvafliV2OptOutConfirmDialog(
     onCancel: () -> Unit,
 ) {
     val inFlight = phase == OptOutPhase.InFlight
+    val haptic = rememberAvafliHaptic()
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -118,7 +119,10 @@ internal fun AvafliV2OptOutConfirmDialog(
                         .copy(textDecoration = TextDecoration.Underline),
                     modifier = Modifier
                         .clip(RoundedCornerShape(6.dp))
-                        .clickable(enabled = !inFlight, onClick = onCancel)
+                        .clickable(enabled = !inFlight) {
+                            haptic(AvafliHaptics.Kind.Tap)
+                            onCancel()
+                        }
                         .padding(horizontal = 10.dp, vertical = 6.dp),
                 )
             }
