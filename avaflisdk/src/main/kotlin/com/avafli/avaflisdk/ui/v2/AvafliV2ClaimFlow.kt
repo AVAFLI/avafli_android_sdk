@@ -57,7 +57,7 @@ internal fun AvafliV2WinnerClaimFlow(
             is WinnerClaimStep.Splash -> AvafliV2WinnerSplashScreen(
                 accent = accent,
                 logoUrl = logoUrl,
-                prizeHeadline = AvafliV2PrizeText.stripHeadline(
+                prizeHeadline = AvafliV2PrizeText.wonHeadline(
                     description = claim.prizeDescription,
                     value = claim.prizeValue.toInt(),
                 ),

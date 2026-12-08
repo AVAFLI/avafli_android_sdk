@@ -4,6 +4,18 @@ All notable changes to the Avafli Android SDK are documented in this file.
 Entries for 2.9.6 and earlier predate the Avafli rename (see 3.0.0) and use
 the product's former names.
 
+## 3.4.1 — 2026-12-08
+
+### Fixed
+
+- **Winner splash and share line.** The splash under "You've won:" read the
+  Day-1 strip's "Win 15,000 GEMS"; it now names the prize as won: "15,000
+  GEMS", "A Trip to Italy", "An iPhone 16", "A $500 Amazon Gift Card" (cash
+  keeps "$1,000.00 CASH PRIZE"). The share line reads "I just won a $500
+  Amazon Gift Card in {app}!" / "I just won $1,000.00 in cash in {app}!"
+  instead of "I just won Win …". A prize description that itself starts with
+  "Win " no longer doubles up anywhere, the Day-1 strip included.
+
 ## 3.4.0 — 2026-12-08
 
 ### Added

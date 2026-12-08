@@ -787,7 +787,7 @@ internal fun AvafliV2ClaimShareScreen(
 
     /** "I just won {prize} in {app}!" — the social share line. */
     val shareLine = remember(claim) {
-        val prize = AvafliV2PrizeText.stripHeadline(
+        val prize = AvafliV2PrizeText.wonShareText(
             description = claim.prizeDescription,
             value = claim.prizeValue.toInt(),
         )

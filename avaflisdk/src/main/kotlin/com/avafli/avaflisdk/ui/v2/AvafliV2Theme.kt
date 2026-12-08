@@ -160,10 +160,59 @@ internal object AvafliV2PrizeText {
         return if ("AEIOU".contains(first.uppercaseChar())) "an" else "a"
     }
 
+    /**
+     * The prize's name with any leading "Win " stripped ("Win a Trip to
+     * Italy" → "a Trip to Italy"), so copy that supplies its own verb or
+     * article never reads "Win Win …" or "You've won: Win …".
+     */
+    fun prizeName(description: String): String =
+        description.trim().replace(Regex("^[Ww][Ii][Nn]\\s+"), "").trim()
+
     /** "Win a PlayStation 5" / "Win an iPhone" / "Win 5,000 Gems". */
     fun winText(description: String): String {
-        val a = article(description)
-        return if (a.isEmpty()) "Win $description" else "Win $a $description"
+        val name = prizeName(description)
+        val a = article(name)
+        return if (a.isEmpty()) "Win $name" else "Win $a $name"
+    }
+
+    /**
+     * The winner splash headline ("You've won: …"): cash → "$1,000.00 CASH
+     * PRIZE"; other → "A Trip to Italy" / "An iPhone 16" / "15,000 GEMS" (no
+     * article for a count or when the name already carries one).
+     */
+    fun wonHeadline(description: String, value: Int): String {
+        if (isCash(description)) return "$${value.avafliFormatted()}.00 CASH PRIZE"
+        val name = prizeName(description)
+        val a = article(name)
+        if (a.isNotEmpty()) return "${a.replaceFirstChar { it.uppercaseChar() }} $name"
+        // A name carrying its own article ("a Trip to Italy", after the "Win "
+        // strip) starts the headline, so that word is capitalised; a count
+        // ("15,000 GEMS") keeps its casing.
+        val firstWord = name.split(Regex("\\s+")).firstOrNull() ?: ""
+        return if (firstWord.lowercase() in setOf("a", "an", "the")) {
+            firstWord.replaceFirstChar { it.uppercaseChar() } + name.substring(firstWord.length)
+        } else {
+            name
+        }
+    }
+
+    /**
+     * The prize as it reads mid-sentence in "I just won {this} in {app}!":
+     * cash → "$1,000.00 in cash"; other → "a $500 Amazon Gift Card" /
+     * "an iPhone 16" / "15,000 GEMS"; a name that starts with A/An/The has
+     * that word lowercased.
+     */
+    fun wonShareText(description: String, value: Int): String {
+        if (isCash(description)) return "$${value.avafliFormatted()}.00 in cash"
+        val name = prizeName(description)
+        val a = article(name)
+        if (a.isNotEmpty()) return "$a $name"
+        val firstWord = name.split(Regex("\\s+")).firstOrNull() ?: ""
+        return if (firstWord.lowercase() in setOf("a", "an", "the")) {
+            firstWord.lowercase() + name.substring(firstWord.length)
+        } else {
+            name
+        }
     }
 
     /**
@@ -176,8 +225,9 @@ internal object AvafliV2PrizeText {
             !description.contains("$$value")
 
     /**
-     * The white-strip headline (Day-1 capture + winner splash):
-     * cash → "$1,000.00 CASH PRIZE"; other → "Win a $500 Amazon Gift Card".
+     * The Day-1 capture strip headline: cash → "$1,000.00 CASH PRIZE";
+     * other → "Win a $500 Amazon Gift Card". (The winner splash uses
+     * [wonHeadline]; the share line uses [wonShareText].)
      */
     fun stripHeadline(description: String, value: Int): String =
         if (isCash(description)) {
