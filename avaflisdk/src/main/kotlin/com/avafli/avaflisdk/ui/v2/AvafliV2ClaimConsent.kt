@@ -65,7 +65,7 @@ internal fun AvafliClaimConsentSection(
             accent = accent,
             isOn = form.authorizesLikeness,
             text = AnnotatedString(
-                "I authorize ${publisherName ?: "this app's publisher"} and its promotional partners to use my name, city, profile photo, and likeness for winner announcements and promotional purposes. (Optional)"
+                "I authorize ${publisherName ?: "the team behind this app"} and its promotional partners to use my name, city, profile photo, and likeness for winner announcements and promotional purposes. (Optional)"
             ),
         ) { onChange(form.copy(authorizesLikeness = !form.authorizesLikeness)) }
     }
