@@ -53,6 +53,10 @@ internal class AvafliExperienceActivity : ComponentActivity() {
         // the offline fallback only.
         viewModel.load(Avafli.getCachedGiveaway())
 
+        // First creation only (not a rotation recreate): the drawer is now on
+        // screen. Once per local day; the server dedupes by player-day too.
+        if (savedInstanceState == null) Avafli.noteExperienceShown()
+
         setContent {
             AvafliV2ExperienceRoot(
                 viewModel = viewModel,

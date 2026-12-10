@@ -75,6 +75,16 @@ internal class PreferencesStorage(context: Context) : OfflineStateStore {
         return prefs.getString("${KEY_LAST_AUTO_PRESENT}_$packageName", null)
     }
 
+    // ── Drawer view reporting (3.4.2): local day the view was last sent ──
+
+    fun saveLastDrawerSeenDay(day: String) {
+        prefs.edit().putString("${KEY_LAST_DRAWER_SEEN}_$packageName", day).apply()
+    }
+
+    fun getLastDrawerSeenDay(): String? {
+        return prefs.getString("${KEY_LAST_DRAWER_SEEN}_$packageName", null)
+    }
+
     fun saveUnregisteredImpressions(count: Int) {
         prefs.edit().putInt("${KEY_UNREGISTERED_IMPRESSIONS}_$packageName", count).apply()
     }
@@ -155,6 +165,7 @@ internal class PreferencesStorage(context: Context) : OfflineStateStore {
             .remove("${KEY_LAST_AUTO_PRESENT}_$packageName")
             .remove("${KEY_LAST_CLAIM_AUTO_PRESENT}_$packageName")
             .remove("${KEY_UNREGISTERED_IMPRESSIONS}_$packageName")
+            .remove("${KEY_LAST_DRAWER_SEEN}_$packageName")
             .remove(KEY_ADOPTION_CODE_SENT_AT)
             .apply()
     }
@@ -188,6 +199,7 @@ internal class PreferencesStorage(context: Context) : OfflineStateStore {
         private const val KEY_LAST_AUTO_PRESENT = "winr_last_auto_present"
         private const val KEY_LAST_CLAIM_AUTO_PRESENT = "winr_last_claim_auto_present"
         private const val KEY_UNREGISTERED_IMPRESSIONS = "winr_unregistered_impressions"
+        private const val KEY_LAST_DRAWER_SEEN = "winr_last_drawer_seen"
         private const val KEY_OPTED_OUT = "winr_opted_out"
         private const val KEY_OPTED_OUT_UNTIL = "winr_opted_out_until"
 

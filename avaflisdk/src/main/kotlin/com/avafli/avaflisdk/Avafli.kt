@@ -665,6 +665,32 @@ object Avafli {
     }
 
     /**
+     * @internal The experience Activity is on screen (3.4.2). Tells the server
+     * once per local day so the dashboards can separate "opened the app with
+     * the SDK" from "actually saw the drawer". Fire and forget: nothing the
+     * player sees waits on it, and a failure simply leaves the mark unset so
+     * the next open tries again. Pure day gate is [drawerViewReportDue].
+     */
+    internal fun noteExperienceShown() {
+        val currentApi = api ?: return
+        val prefs = preferencesStorage ?: return
+        if (secureStorage?.getToken() == null) return      // not registered yet: the server could not file it
+        val today = LocalDate.now().toString()
+        if (!drawerViewReportDue(prefs.getLastDrawerSeenDay(), today)) return
+        scope.launch {
+            try {
+                currentApi.recordDrawerView()
+                prefs.saveLastDrawerSeenDay(today)
+            } catch (e: Exception) {
+                logger?.debug("Drawer view not reported: ${e.message}")
+            }
+        }
+    }
+
+    /** Whether today's drawer view still has to be reported. */
+    internal fun drawerViewReportDue(lastReportedDay: String?, today: String): Boolean = lastReportedDay != today
+
+    /**
      * @internal The experience Activity finished. Writes the once-per-day mark
      * (so a publisher-initiated open counts as today's open for the auto-open
      * engine) and clears the on-screen flag.

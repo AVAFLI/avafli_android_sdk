@@ -408,6 +408,16 @@ internal class AvafliApi(
      */
 
     /**
+     * The giveaway drawer is on the player's screen (3.4.2). The server counts
+     * one view per player per publisher day; the SDK sends it at most once per
+     * local day. Returns whether the server filed it as today's first view.
+     */
+    suspend fun recordDrawerView(): Boolean {
+        val response = networkClient.authenticatedPost("recordDrawerView")
+        return response["recorded"]?.jsonPrimitive?.booleanOrNull ?: false
+    }
+
+    /**
      * Register push notification token.
      */
     suspend fun registerPushToken(token: String): Boolean {
@@ -767,7 +777,7 @@ internal class AvafliApi(
     companion object {
         // Single source of truth for the wire-format sdk_version. Keep in sync
         // with the Maven publish version in avaflisdk/build.gradle.kts.
-        const val SDK_VERSION = "3.4.1"
+        const val SDK_VERSION = "3.4.2"
 
         private val verificationJson = Json { ignoreUnknownKeys = true; isLenient = true }
 
