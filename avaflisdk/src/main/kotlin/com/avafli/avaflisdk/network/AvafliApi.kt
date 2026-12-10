@@ -99,7 +99,15 @@ internal class AvafliApi(
      * Get the active giveaway and latest SDK config.
      */
     suspend fun getActiveGiveaway(): GetActiveGiveawayResponse {
-        val response = networkClient.authenticatedPost("getActiveGiveaway")
+        // 3.4.3: the open call names its build so the backend's per-week
+        // "players who opened the SDK" tally can be split by platform + version.
+        val response = networkClient.authenticatedPost(
+            "getActiveGiveaway",
+            mapOf(
+                "platformOS" to JsonPrimitive("Android"),
+                "sdkVersion" to JsonPrimitive(SDK_VERSION)
+            )
+        )
         val giveaway = (response["giveaway"] as? JsonObject)?.let { parseGiveaway(it) }
         val sdkConfig = (response["sdkConfig"] as? JsonObject)?.let { parseSdkConfig(it) }
         return GetActiveGiveawayResponse(
@@ -777,7 +785,7 @@ internal class AvafliApi(
     companion object {
         // Single source of truth for the wire-format sdk_version. Keep in sync
         // with the Maven publish version in avaflisdk/build.gradle.kts.
-        const val SDK_VERSION = "3.4.2"
+        const val SDK_VERSION = "3.4.3"
 
         private val verificationJson = Json { ignoreUnknownKeys = true; isLenient = true }
 

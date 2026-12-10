@@ -4,6 +4,11 @@ All notable changes to the Avafli Android SDK are documented in this file.
 Entries for 2.9.6 and earlier predate the Avafli rename (see 3.0.0) and use
 the product's former names.
 
+## 3.4.3 — 2026-12-10
+
+### Changed
+- **Every open names its build.** `getActiveGiveaway` now sends `platformOS` and `sdkVersion` (the same two fields a daily claim has always sent). The Avafli dashboard’s "SDK version adoption" chart counts players who opened the SDK each week, by platform and version; builds before this one are counted from their check-ins only. Nothing the player sees changes; no new data about the player.
+
 ## 3.4.2 — 2026-12-10
 
 ### Added
